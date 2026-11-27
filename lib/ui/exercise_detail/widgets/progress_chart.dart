@@ -83,7 +83,9 @@ class ProgressChart extends StatelessWidget {
                     value == index &&
                     index >= 0 &&
                     index < points.length &&
-                    (index % labelEvery == 0 || index == points.length - 1);
+                    // Conta a partir do último ponto: a data mais recente
+                    // sempre aparece e os rótulos nunca se sobrepõem.
+                    (points.length - 1 - index) % labelEvery == 0;
                 if (!isLabeled) return const SizedBox.shrink();
                 return SideTitleWidget(
                   meta: meta,

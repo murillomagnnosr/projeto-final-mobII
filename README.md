@@ -4,6 +4,12 @@ App Flutter para registrar **exercícios, séries e cargas** e acompanhar a
 **evolução de cada exercício em gráfico**. Projeto final de Mobile II, feito
 com arquitetura **MVVM** em Dart + Flutter.
 
+## Telas
+
+| Lista de exercícios | Evolução (carga máx.) | Evolução (volume) | Registrar treino |
+|---|---|---|---|
+| ![Lista](docs/screenshots/02-lista.png) | ![Carga](docs/screenshots/03-detalhe-carga.png) | ![Volume](docs/screenshots/04-detalhe-volume.png) | ![Registrar](docs/screenshots/05-registrar-treino.png) |
+
 ## Funcionalidades
 
 - Cadastro de exercícios com grupo muscular (criar, editar, excluir).
