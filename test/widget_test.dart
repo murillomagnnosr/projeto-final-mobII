@@ -1,0 +1,77 @@
+import 'package:diario_treinos/app.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers.dart';
+
+void main() {
+  testWidgets('fluxo: vazio → exemplo → detalhe com gráfico', (tester) async {
+    useTallScreen(tester);
+    await tester.pumpWidget(DiarioTreinosApp(repository: newRepository()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nenhum exercício ainda'), findsOneWidget);
+
+    await tester.tap(find.text('Carregar exemplo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Supino reto'), findsOneWidget);
+    expect(find.textContaining('50 treinos registrados'), findsOneWidget);
+
+    await tester.tap(find.text('Supino reto'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Gráfico de evolução'), findsOneWidget);
+    expect(find.byType(LineChart), findsOneWidget);
+    expect(find.text('Histórico'), findsOneWidget);
+
+    await tester.tap(find.text('Volume'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Soma de repetições × carga de todas as séries.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('cadastra exercício e registra um treino', (tester) async {
+    useTallScreen(tester);
+    await tester.pumpWidget(DiarioTreinosApp(repository: newRepository()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Adicionar exercício'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('exercise-name-field')),
+      'Leg press',
+    );
+    await tester.tap(find.text('Pernas'));
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Leg press'), findsOneWidget);
+
+    await tester.tap(find.text('Leg press'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Registrar treino'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Repetições'),
+      '12',
+    );
+    await tester.enterText(find.widgetWithText(TextFormField, 'Carga'), '150');
+    await tester.tap(find.text('Salvar treino'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('12 × 150 kg'), findsOneWidget);
+    expect(find.text('150 kg'), findsOneWidget); // recorde
+  });
+}
+
+/// Tela de celular alta para que todos os itens da lista sejam construídos.
+void useTallScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1080, 4000);
+  tester.view.devicePixelRatio = 2.5;
+  addTearDown(tester.view.reset);
+}

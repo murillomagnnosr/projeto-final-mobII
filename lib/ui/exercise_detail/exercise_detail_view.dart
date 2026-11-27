@@ -1,0 +1,281 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/formatters.dart';
+import '../../data/models/exercise.dart';
+import '../../data/models/progress_metric.dart';
+import '../../data/models/training_log.dart';
+import '../../data/repositories/workout_repository.dart';
+import '../shared/app_theme.dart';
+import '../shared/exercise_form_dialog.dart';
+import '../training_log_form/training_log_form_view.dart';
+import 'exercise_detail_viewmodel.dart';
+import 'widgets/log_card.dart';
+import 'widgets/progress_chart.dart';
+import 'widgets/stat_card.dart';
+
+enum _MenuAction { edit, delete }
+
+/// Tela de um exercício: estatísticas, gráfico de evolução e histórico.
+class ExerciseDetailView extends StatelessWidget {
+  const ExerciseDetailView({super.key});
+
+  static Route<void> route(Exercise exercise) => MaterialPageRoute(
+    builder: (_) => ChangeNotifierProvider(
+      create: (context) =>
+          ExerciseDetailViewModel(context.read<WorkoutRepository>(), exercise)
+            ..load(),
+      child: const ExerciseDetailView(),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<ExerciseDetailViewModel>();
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(vm.exercise.name),
+        actions: [
+          PopupMenuButton<_MenuAction>(
+            onSelected: (action) => switch (action) {
+              _MenuAction.edit => _editExercise(context),
+              _MenuAction.delete => _deleteExercise(context),
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: _MenuAction.edit,
+                child: Text('Editar exercício'),
+              ),
+              PopupMenuItem(
+                value: _MenuAction.delete,
+                child: Text('Excluir exercício'),
+              ),
+            ],
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openForm(context),
+        icon: const Icon(Icons.add),
+        label: const Text('Registrar treino'),
+      ),
+      body: vm.isLoading && !vm.hasLogs
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: vm.load,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                children: [
+                  _StatsRow(vm: vm),
+                  const SizedBox(height: 12),
+                  _ChartCard(vm: vm),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Histórico',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  if (!vm.hasLogs)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: Text(
+                        'Nenhum treino registrado. Toque em "Registrar treino" '
+                        'para adicionar suas séries e cargas.',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ),
+                  for (final log in vm.history) ...[
+                    _DismissibleLog(
+                      log: log,
+                      isRecord: log.id == vm.personalRecordLogId,
+                      onTap: () => _openForm(context, initial: log),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ],
+              ),
+            ),
+    );
+  }
+
+  Future<void> _openForm(BuildContext context, {TrainingLog? initial}) async {
+    final vm = context.read<ExerciseDetailViewModel>();
+    final saved = await Navigator.of(context).push<bool>(
+      TrainingLogFormView.route(
+        exercise: vm.exercise,
+        initial: initial,
+        lastLog: vm.lastLog,
+      ),
+    );
+    if (saved == true) await vm.load();
+  }
+
+  Future<void> _editExercise(BuildContext context) async {
+    final vm = context.read<ExerciseDetailViewModel>();
+    await showExerciseFormDialog(
+      context,
+      title: 'Editar exercício',
+      initialName: vm.exercise.name,
+      initialGroup: vm.exercise.muscleGroup,
+      onSubmit: vm.updateExercise,
+    );
+  }
+
+  Future<void> _deleteExercise(BuildContext context) async {
+    final vm = context.read<ExerciseDetailViewModel>();
+    final navigator = Navigator.of(context);
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Excluir "${vm.exercise.name}"?',
+      message: 'Todo o histórico de treinos deste exercício será apagado.',
+    );
+    if (!confirmed) return;
+    await vm.deleteExercise();
+    navigator.pop();
+  }
+}
+
+class _StatsRow extends StatelessWidget {
+  const _StatsRow({required this.vm});
+
+  final ExerciseDetailViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final record = vm.personalRecord;
+    final progress = vm.progressPercent;
+    final progressColor = progress == null
+        ? null
+        : progress >= 0
+        ? TrendColors.up(context)
+        : TrendColors.down(context);
+    return Row(
+      children: [
+        Expanded(
+          child: StatCard(
+            label: 'Recorde',
+            value: record == null ? '—' : formatKg(record),
+            icon: Icons.emoji_events_outlined,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: StatCard(
+            label: 'Treinos',
+            value: '${vm.sessionCount}',
+            icon: Icons.event_repeat,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: StatCard(
+            label: 'Evolução',
+            value: progress == null
+                ? '—'
+                : '${progress >= 0 ? '+' : ''}${formatNumber(progress)}%',
+            icon: Icons.show_chart,
+            valueColor: progressColor,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ChartCard extends StatelessWidget {
+  const _ChartCard({required this.vm});
+
+  final ExerciseDetailViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Gráfico de evolução', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final metric in ProgressMetric.values)
+                  ChoiceChip(
+                    label: Text(metric.label),
+                    selected: vm.metric == metric,
+                    onSelected: (_) => vm.selectMetric(metric),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              vm.metric.description,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 220,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ProgressChart(points: vm.points, metric: vm.metric),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DismissibleLog extends StatelessWidget {
+  const _DismissibleLog({
+    required this.log,
+    required this.isRecord,
+    required this.onTap,
+  });
+
+  final TrainingLog log;
+  final bool isRecord;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Dismissible(
+      key: ValueKey(log.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        decoration: BoxDecoration(
+          color: scheme.errorContainer,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
+      ),
+      onDismissed: (_) {
+        final vm = context.read<ExerciseDetailViewModel>();
+        final messenger = ScaffoldMessenger.of(context);
+        vm.deleteLog(log.id);
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('Treino de ${formatDate(log.date)} excluído.'),
+              action: SnackBarAction(
+                label: 'Desfazer',
+                onPressed: () => vm.restoreLog(log),
+              ),
+            ),
+          );
+      },
+      child: LogCard(log: log, isRecord: isRecord, onTap: onTap),
+    );
+  }
+}

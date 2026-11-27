@@ -1,0 +1,190 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../data/models/exercise.dart';
+import '../../data/repositories/workout_repository.dart';
+import '../exercise_detail/exercise_detail_view.dart';
+import '../shared/empty_state.dart';
+import '../shared/exercise_form_dialog.dart';
+import 'exercise_list_viewmodel.dart';
+import 'widgets/exercise_tile.dart';
+
+/// Tela inicial: lista de exercícios do diário.
+class ExerciseListView extends StatelessWidget {
+  const ExerciseListView({super.key});
+
+  /// Monta a tela com seu ViewModel (criado uma única vez pelo Provider).
+  static Widget create() => ChangeNotifierProvider(
+    create: (context) =>
+        ExerciseListViewModel(context.read<WorkoutRepository>())..load(),
+    child: const ExerciseListView(),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final vm = context.watch<ExerciseListViewModel>();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Diário de Treinos')),
+      floatingActionButton: vm.summaries.isEmpty
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _addExercise(context),
+              icon: const Icon(Icons.add),
+              label: const Text('Exercício'),
+            ),
+      body: _buildBody(context, vm),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, ExerciseListViewModel vm) {
+    if (vm.error != null && vm.summaries.isEmpty) {
+      return EmptyState(
+        icon: Icons.error_outline,
+        title: 'Algo deu errado',
+        message: vm.error!,
+        actions: [
+          FilledButton(onPressed: vm.load, child: const Text('Tentar de novo')),
+        ],
+      );
+    }
+    if (vm.summaries.isEmpty && vm.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (vm.isEmpty) {
+      return EmptyState(
+        icon: Icons.fitness_center,
+        title: 'Nenhum exercício ainda',
+        message:
+            'Cadastre seus exercícios e registre séries e cargas '
+            'para acompanhar sua evolução.',
+        actions: [
+          FilledButton.icon(
+            onPressed: () => _addExercise(context),
+            icon: const Icon(Icons.add),
+            label: const Text('Adicionar exercício'),
+          ),
+          OutlinedButton.icon(
+            onPressed: vm.loadSampleData,
+            icon: const Icon(Icons.auto_awesome),
+            label: const Text('Carregar exemplo'),
+          ),
+        ],
+      );
+    }
+
+    final visible = vm.visibleSummaries;
+    return RefreshIndicator(
+      onRefresh: vm.load,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        children: [
+          _OverviewCard(exercises: vm.summaries.length, logs: vm.totalLogs),
+          const SizedBox(height: 12),
+          if (vm.availableGroups.length > 1) ...[
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  ChoiceChip(
+                    label: const Text('Todos'),
+                    selected: vm.filter == null,
+                    onSelected: (_) => vm.selectFilter(null),
+                  ),
+                  for (final group in vm.availableGroups)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: ChoiceChip(
+                        label: Text(group.label),
+                        selected: vm.filter == group,
+                        onSelected: (_) => vm.selectFilter(group),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          for (final summary in visible) ...[
+            ExerciseTile(
+              key: ValueKey(summary.exercise.id),
+              summary: summary,
+              onTap: () => _openDetail(context, summary.exercise),
+              onDelete: () => _deleteExercise(context, summary.exercise),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _addExercise(BuildContext context) async {
+    final vm = context.read<ExerciseListViewModel>();
+    await showExerciseFormDialog(context, onSubmit: vm.addExercise);
+  }
+
+  Future<void> _openDetail(BuildContext context, Exercise exercise) async {
+    final vm = context.read<ExerciseListViewModel>();
+    await Navigator.of(context).push(ExerciseDetailView.route(exercise));
+    await vm.load();
+  }
+
+  Future<void> _deleteExercise(BuildContext context, Exercise exercise) async {
+    final vm = context.read<ExerciseListViewModel>();
+    final confirmed = await showConfirmDialog(
+      context,
+      title: 'Excluir "${exercise.name}"?',
+      message: 'Todo o histórico de treinos deste exercício será apagado.',
+    );
+    if (confirmed) await vm.deleteExercise(exercise.id);
+  }
+}
+
+class _OverviewCard extends StatelessWidget {
+  const _OverviewCard({required this.exercises, required this.logs});
+
+  final int exercises;
+  final int logs;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Card(
+      color: scheme.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          children: [
+            Icon(
+              Icons.fitness_center,
+              size: 40,
+              color: scheme.onPrimaryContainer,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Seu diário',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
+                  Text(
+                    '$exercises ${exercises == 1 ? 'exercício' : 'exercícios'}'
+                    ' · $logs ${logs == 1 ? 'treino registrado' : 'treinos registrados'}',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,166 @@
+import 'package:flutter/material.dart';
+
+import '../../core/validators.dart';
+import '../../data/models/muscle_group.dart';
+
+/// Callback que tenta salvar e devolve a mensagem de erro (ou `null`).
+typedef ExerciseSubmit = Future<String?> Function(
+  String name,
+  MuscleGroup group,
+);
+
+/// Abre o diálogo de criação/edição de exercício.
+///
+/// O diálogo só fecha quando [onSubmit] retorna `null`; a validação fica no
+/// ViewModel, o diálogo apenas exibe o erro.
+Future<bool> showExerciseFormDialog(
+  BuildContext context, {
+  required ExerciseSubmit onSubmit,
+  String title = 'Novo exercício',
+  String initialName = '',
+  MuscleGroup initialGroup = MuscleGroup.peito,
+}) async {
+  final saved = await showDialog<bool>(
+    context: context,
+    builder: (_) => _ExerciseFormDialog(
+      title: title,
+      initialName: initialName,
+      initialGroup: initialGroup,
+      onSubmit: onSubmit,
+    ),
+  );
+  return saved ?? false;
+}
+
+class _ExerciseFormDialog extends StatefulWidget {
+  const _ExerciseFormDialog({
+    required this.title,
+    required this.initialName,
+    required this.initialGroup,
+    required this.onSubmit,
+  });
+
+  final String title;
+  final String initialName;
+  final MuscleGroup initialGroup;
+  final ExerciseSubmit onSubmit;
+
+  @override
+  State<_ExerciseFormDialog> createState() => _ExerciseFormDialogState();
+}
+
+class _ExerciseFormDialogState extends State<_ExerciseFormDialog> {
+  late final TextEditingController _name = TextEditingController(
+    text: widget.initialName,
+  );
+  late MuscleGroup _group = widget.initialGroup;
+  String? _error;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    setState(() => _saving = true);
+    final error = await widget.onSubmit(_name.text, _group);
+    if (!mounted) return;
+    if (error == null) {
+      Navigator.of(context).pop(true);
+    } else {
+      setState(() {
+        _error = error;
+        _saving = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              key: const ValueKey('exercise-name-field'),
+              controller: _name,
+              autofocus: true,
+              maxLength: maxExerciseNameLength,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: 'Nome',
+                hintText: 'Ex.: Supino reto',
+                errorText: _error,
+              ),
+              onSubmitted: (_) => _submit(),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Grupo muscular',
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final group in MuscleGroup.values)
+                  ChoiceChip(
+                    label: Text(group.label),
+                    selected: group == _group,
+                    onSelected: (_) => setState(() => _group = group),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : _submit,
+          child: const Text('Salvar'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Diálogo de confirmação genérico.
+Future<bool> showConfirmDialog(
+  BuildContext context, {
+  required String title,
+  required String message,
+  String confirmLabel = 'Excluir',
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: Text(message),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.error,
+            foregroundColor: Theme.of(context).colorScheme.onError,
+          ),
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(confirmLabel),
+        ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
+}
