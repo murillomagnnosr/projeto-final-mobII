@@ -1,12 +1,13 @@
+export 'fakes/in_memory_workout_repository.dart';
+
 import 'package:diario_treinos/data/models/exercise.dart';
 import 'package:diario_treinos/data/models/muscle_group.dart';
 import 'package:diario_treinos/data/models/training_log.dart';
 import 'package:diario_treinos/data/models/workout_set.dart';
-import 'package:diario_treinos/data/repositories/local_workout_repository.dart';
-import 'package:diario_treinos/data/storage/key_value_storage.dart';
 
-LocalWorkoutRepository newRepository() =>
-    LocalWorkoutRepository(InMemoryStorage());
+import 'fakes/in_memory_workout_repository.dart';
+
+InMemoryWorkoutRepository newRepository() => InMemoryWorkoutRepository();
 
 /// Gerador de ids previsível: id-1, id-2, ...
 String Function() sequentialIds() {

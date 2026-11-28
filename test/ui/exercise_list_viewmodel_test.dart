@@ -1,13 +1,12 @@
+import 'package:diario_treinos/data/api/api_client.dart';
 import 'package:diario_treinos/data/models/muscle_group.dart';
-import 'package:diario_treinos/data/repositories/local_workout_repository.dart';
-import 'package:diario_treinos/data/sample/sample_data.dart';
 import 'package:diario_treinos/ui/exercise_list/exercise_list_viewmodel.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers.dart';
 
 void main() {
-  late LocalWorkoutRepository repository;
+  late InMemoryWorkoutRepository repository;
   late ExerciseListViewModel vm;
 
   setUp(() {
@@ -65,10 +64,27 @@ void main() {
     expect(vm.visibleSummaries.map((s) => s.exercise.name), ['Supino']);
   });
 
-  test('carrega dados de exemplo', () async {
-    await vm.loadSampleData();
-    expect(vm.summaries, hasLength(5));
-    expect(vm.totalLogs, 5 * SampleData.weeks);
+  test('falha de rede vira mensagem de erro na tela', () async {
+    repository.failWith = const ApiException('Sem conexão com o servidor.');
+    await vm.load();
+    expect(vm.error, 'Sem conexão com o servidor.');
+    expect(vm.isEmpty, isFalse);
     expect(vm.isLoading, isFalse);
+
+    repository.failWith = null;
+    await vm.load();
+    expect(vm.error, isNull);
+    expect(vm.isEmpty, isTrue);
+  });
+
+  test('erro do servidor ao salvar/excluir volta como mensagem', () async {
+    await repository.saveExercise(exercise('e1', 'Supino'));
+    await vm.load();
+    repository.failWith = const ApiException('Erro 500 no servidor.');
+    expect(
+      await vm.addExercise('Remada', MuscleGroup.costas),
+      'Erro 500 no servidor.',
+    );
+    expect(await vm.deleteExercise('e1'), 'Erro 500 no servidor.');
   });
 }

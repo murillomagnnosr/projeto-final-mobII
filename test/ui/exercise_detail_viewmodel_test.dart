@@ -1,13 +1,13 @@
+import 'package:diario_treinos/data/api/api_client.dart';
 import 'package:diario_treinos/data/models/muscle_group.dart';
 import 'package:diario_treinos/data/models/progress_metric.dart';
-import 'package:diario_treinos/data/repositories/local_workout_repository.dart';
 import 'package:diario_treinos/ui/exercise_detail/exercise_detail_viewmodel.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers.dart';
 
 void main() {
-  late LocalWorkoutRepository repository;
+  late InMemoryWorkoutRepository repository;
   late ExerciseDetailViewModel vm;
 
   setUp(() async {
@@ -56,7 +56,10 @@ void main() {
   });
 
   test('editar exercício valida nome duplicado', () async {
-    expect(await vm.updateExercise('remada', MuscleGroup.peito), isNotNull);
+    expect(
+      await vm.updateExercise('remada', MuscleGroup.peito),
+      'Já existe um exercício com esse nome.',
+    );
     expect(
       await vm.updateExercise('Supino inclinado', MuscleGroup.peito),
       isNull,
@@ -74,4 +77,17 @@ void main() {
     expect(empty.progressPercent, isNull);
     expect(empty.points, isEmpty);
   });
+
+  test(
+    'se o servidor recusar a exclusão, o treino volta para a lista',
+    () async {
+      repository.failWith = const ApiException('Sem conexão com o servidor.');
+      final error = await vm.deleteLog('c');
+      expect(error, 'Sem conexão com o servidor.');
+
+      repository.failWith = null;
+      await vm.load();
+      expect(vm.history.map((l) => l.id), ['c', 'b', 'a']);
+    },
+  );
 }

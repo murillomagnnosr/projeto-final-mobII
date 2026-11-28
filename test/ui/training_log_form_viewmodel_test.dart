@@ -1,12 +1,11 @@
 import 'package:diario_treinos/data/models/training_log.dart';
-import 'package:diario_treinos/data/repositories/local_workout_repository.dart';
 import 'package:diario_treinos/ui/training_log_form/training_log_form_viewmodel.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers.dart';
 
 void main() {
-  late LocalWorkoutRepository repository;
+  late InMemoryWorkoutRepository repository;
   final today = DateTime(2026, 11, 27, 15, 30);
 
   setUp(() => repository = newRepository());

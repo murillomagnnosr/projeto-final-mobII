@@ -5,6 +5,7 @@ import '../../data/models/exercise.dart';
 import '../../data/repositories/workout_repository.dart';
 import '../exercise_detail/exercise_detail_view.dart';
 import '../shared/empty_state.dart';
+import '../shared/error_banner.dart';
 import '../shared/exercise_form_dialog.dart';
 import 'exercise_list_viewmodel.dart';
 import 'widgets/exercise_tile.dart';
@@ -24,7 +25,10 @@ class ExerciseListView extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.watch<ExerciseListViewModel>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Diário de Treinos')),
+      appBar: AppBar(
+        title: const Text('Diário de Treinos'),
+        bottom: loadingBar(vm.isLoading && vm.summaries.isNotEmpty),
+      ),
       floatingActionButton: vm.summaries.isEmpty
           ? null
           : FloatingActionButton.extended(
@@ -39,9 +43,11 @@ class ExerciseListView extends StatelessWidget {
   Widget _buildBody(BuildContext context, ExerciseListViewModel vm) {
     if (vm.error != null && vm.summaries.isEmpty) {
       return EmptyState(
-        icon: Icons.error_outline,
-        title: 'Algo deu errado',
-        message: vm.error!,
+        icon: Icons.cloud_off,
+        title: 'Não foi possível carregar',
+        message:
+            '${vm.error!}\n\nSuba o servidor com '
+            '"dart run tool/mock_server.dart" e tente de novo.',
         actions: [
           FilledButton(onPressed: vm.load, child: const Text('Tentar de novo')),
         ],
@@ -63,11 +69,6 @@ class ExerciseListView extends StatelessWidget {
             icon: const Icon(Icons.add),
             label: const Text('Adicionar exercício'),
           ),
-          OutlinedButton.icon(
-            onPressed: vm.loadSampleData,
-            icon: const Icon(Icons.auto_awesome),
-            label: const Text('Carregar exemplo'),
-          ),
         ],
       );
     }
@@ -78,6 +79,10 @@ class ExerciseListView extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         children: [
+          if (vm.error != null) ...[
+            ErrorBanner(message: vm.error!, onRetry: vm.load),
+            const SizedBox(height: 12),
+          ],
           _OverviewCard(exercises: vm.summaries.length, logs: vm.totalLogs),
           const SizedBox(height: 12),
           if (vm.availableGroups.length > 1) ...[
@@ -131,12 +136,17 @@ class ExerciseListView extends StatelessWidget {
 
   Future<void> _deleteExercise(BuildContext context, Exercise exercise) async {
     final vm = context.read<ExerciseListViewModel>();
+    final messenger = ScaffoldMessenger.of(context);
     final confirmed = await showConfirmDialog(
       context,
       title: 'Excluir "${exercise.name}"?',
       message: 'Todo o histórico de treinos deste exercício será apagado.',
     );
-    if (confirmed) await vm.deleteExercise(exercise.id);
+    if (!confirmed) return;
+    final error = await vm.deleteExercise(exercise.id);
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(error)));
+    }
   }
 }
 

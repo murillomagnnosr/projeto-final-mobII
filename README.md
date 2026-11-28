@@ -2,13 +2,46 @@
 
 App Flutter para registrar **exercícios, séries e cargas** e acompanhar a
 **evolução de cada exercício em gráfico**. Projeto final de Mobile II, feito
-com arquitetura **MVVM** em Dart + Flutter.
+com arquitetura **MVVM** em Dart + Flutter, consumindo uma **API REST servida
+por um servidor mock** (`tool/mock_server.dart`).
 
 ## Telas
 
-| Lista de exercícios | Evolução (carga máx.) | Evolução (volume) | Registrar treino |
-|---|---|---|---|
-| ![Lista](docs/screenshots/02-lista.png) | ![Carga](docs/screenshots/03-detalhe-carga.png) | ![Volume](docs/screenshots/04-detalhe-volume.png) | ![Registrar](docs/screenshots/05-registrar-treino.png) |
+| Lista de exercícios | Evolução (carga máx.) | Evolução (volume) | Registrar treino | Servidor fora do ar |
+|---|---|---|---|---|
+| ![Lista](docs/screenshots/02-lista.png) | ![Carga](docs/screenshots/03-detalhe-carga.png) | ![Volume](docs/screenshots/04-detalhe-volume.png) | ![Registrar](docs/screenshots/05-registrar-treino.png) | ![Sem servidor](docs/screenshots/06-sem-servidor.png) |
+
+## Como rodar
+
+1. **Suba o servidor mock** (já vem com 5 exercícios e 10 semanas de treinos):
+
+   ```bash
+   dart run tool/mock_server.dart
+   ```
+
+   No Android Studio também há a configuração de execução **"Mock Server"**.
+   O servidor escuta em `http://localhost:8090`.
+
+2. **Rode o app** em outro terminal:
+
+   ```bash
+   flutter pub get
+   flutter run
+   ```
+
+   No emulador Android o app acessa o computador por `http://10.0.2.2:8090`
+   (padrão). Em Web/Windows usa `http://localhost:8090`. Para outro endereço
+   (ex.: celular físico na mesma rede):
+   `flutter run --dart-define=API_BASE_URL=http://192.168.0.10:8090`.
+
+3. Testes e análise:
+
+   ```bash
+   flutter test     # 45 testes: modelos, ViewModels, widgets, servidor mock e app ↔ servidor
+   flutter analyze
+   ```
+
+O contrato da API (rotas, formatos, códigos de erro) está em [docs/api.md](docs/api.md).
 
 ## Funcionalidades
 
@@ -21,52 +54,55 @@ com arquitetura **MVVM** em Dart + Flutter.
   - Recorde pessoal, número de treinos e evolução percentual do primeiro ao último treino.
   - Histórico com destaque do recorde; arraste para excluir (com "Desfazer"), toque para editar.
 - Lista inicial com resumo, filtro por grupo muscular e tendência da carga (↑/↓) em relação ao treino anterior.
-- Botão **"Carregar exemplo"** gera 10 semanas de treinos de 5 exercícios para demonstrar os gráficos.
-- Dados salvos no aparelho (`shared_preferences`), tema claro/escuro (Material 3) e textos em pt-BR.
+- Tudo é lido e gravado no servidor; erros da API (sem conexão, nome duplicado, validação)
+  aparecem como mensagem na tela, com opção de tentar de novo.
+- Tema claro/escuro (Material 3) e textos em pt-BR.
 
 ## Arquitetura MVVM
 
 ```
-View (Widgets)  ──observa──▶  ViewModel (ChangeNotifier)  ──usa──▶  Repository (interface)
-     ▲                              │                                     │
-     └──── notifyListeners() ◀──────┘                        LocalWorkoutRepository
-                                                                          │
-                                                             KeyValueStorage (SharedPreferences / memória)
+View (Widgets) ──observa──▶ ViewModel (ChangeNotifier) ──usa──▶ WorkoutRepository (interface)
+     ▲                              │                                   │
+     └──── notifyListeners() ◀──────┘                      RemoteWorkoutRepository
+                                                                        │ ApiClient (package:http)
+                                                                        ▼
+                                                    Servidor mock (tool/mock_server, dart:io)
+                                                    dados em memória + seed de exemplo
 ```
 
-- **Model** (`lib/data/models`): `Exercise`, `WorkoutSet`, `TrainingLog`, `MuscleGroup`, `ProgressMetric`. Imutáveis, com `toJson`/`fromJson` e os cálculos de domínio (volume, carga máxima, 1RM).
-- **Repository** (`lib/data/repositories`): `WorkoutRepository` é o contrato; `LocalWorkoutRepository` persiste JSON num `KeyValueStorage`, que pode ser o `SharedPreferences` (app) ou memória (testes).
-- **ViewModel** (`lib/ui/*/..._viewmodel.dart`): estende `BaseViewModel` (`ChangeNotifier` com `isLoading`/`error` e notificação segura após `dispose`). Toda regra de tela fica aqui: validação, filtros, pontos do gráfico, estatísticas. Não importa nada de `material.dart`.
+- **Model** (`lib/data/models`): `Exercise`, `WorkoutSet`, `TrainingLog`, `MuscleGroup`, `ProgressMetric`. Imutáveis, com `toJson`/`fromJson` (o mesmo JSON da API) e os cálculos de domínio (volume, carga máxima, 1RM).
+- **Repository** (`lib/data/repositories`): `WorkoutRepository` é o contrato; `RemoteWorkoutRepository` fala com a API pelo `ApiClient` (`lib/data/api`), que converte falhas em `ApiException` com mensagem pronta para o usuário.
+- **ViewModel** (`lib/ui/*/..._viewmodel.dart`): estende `BaseViewModel` (`ChangeNotifier` com `isLoading`/`error` e notificação segura após `dispose`). Toda regra de tela fica aqui: validação, filtros, pontos do gráfico, estatísticas e tratamento de erros. Não importa nada de `material.dart`.
 - **View** (`lib/ui/*/..._view.dart` + `widgets/`): só desenha o estado e repassa eventos ao ViewModel via `provider` (`context.watch` / `context.read`).
-- Injeção de dependência: o repositório é fornecido na raiz (`Provider<WorkoutRepository>`) e cada tela cria seu ViewModel uma única vez com `ChangeNotifierProvider`. Gerador de ids e relógio são injetáveis para testes determinísticos.
+- **Servidor mock** (`tool/mock_server/`): `mock_server.dart` (rotas, validação, CORS, latência simulada), `seed.dart` (dados de exemplo) e `cli.dart` (opções `--port`, `--empty`, `PORT`, `LATENCY_*`). Usa só `dart:io`.
+- Injeção de dependência: o repositório é fornecido na raiz (`Provider<WorkoutRepository>`) e cada tela cria seu ViewModel uma única vez com `ChangeNotifierProvider`. Nos testes, um `InMemoryWorkoutRepository` (em `test/fakes`) substitui o remoto; gerador de ids e relógio são injetáveis.
 
 ```
 lib/
-├── main.dart                     # cria SharedPreferences + repositório
+├── main.dart                     # ApiClient + RemoteWorkoutRepository
 ├── app.dart                      # MaterialApp, tema, pt-BR, Provider raiz
 ├── core/                         # BaseViewModel, formatadores, validadores, tipos
 ├── data/
+│   ├── api/                      # ApiClient, ApiException, ApiConfig (URL base)
 │   ├── models/
-│   ├── repositories/
-│   ├── storage/
-│   └── sample/                   # dados de exemplo
+│   └── repositories/             # WorkoutRepository + RemoteWorkoutRepository
 └── ui/
     ├── exercise_list/            # tela inicial
     ├── exercise_detail/          # gráfico + histórico (widgets/progress_chart.dart)
     ├── training_log_form/        # registrar/editar séries e cargas
-    └── shared/                   # tema, diálogos, estado vazio
-```
-
-## Como rodar
-
-```bash
-flutter pub get
-flutter run          # Android, Web ou Windows
-flutter test         # 30 testes: modelos, repositório, ViewModels e widgets
-flutter analyze
+    └── shared/                   # tema, diálogos, estado vazio, faixa de erro
+tool/
+├── mock_server.dart              # ponto de entrada: dart run tool/mock_server.dart
+└── mock_server/                  # servidor, seed e opções de linha de comando
+test/
+├── data/                         # modelos e repositório HTTP contra o servidor real
+├── tool/                         # contrato do servidor mock
+├── ui/                           # ViewModels
+└── widget_test.dart
 ```
 
 ## Pacotes
 
-`provider` (ligação View ↔ ViewModel), `fl_chart` (gráfico), `shared_preferences`
-(persistência), `intl` (formatação pt-BR), `uuid` (ids) e `flutter_localizations`.
+`provider` (ligação View ↔ ViewModel), `fl_chart` (gráfico), `http` (cliente da API),
+`intl` (formatação pt-BR), `uuid` (ids) e `flutter_localizations`. O servidor mock não
+tem dependências além do SDK do Dart.

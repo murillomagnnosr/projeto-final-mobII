@@ -1,4 +1,5 @@
 import 'package:diario_treinos/app.dart';
+import 'package:diario_treinos/data/api/api_client.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,25 +7,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'helpers.dart';
 
 void main() {
-  testWidgets('fluxo: vazio → exemplo → detalhe com gráfico', (tester) async {
+  testWidgets('lista vinda do repositório → detalhe com gráfico', (
+    tester,
+  ) async {
     useTallScreen(tester);
-    await tester.pumpWidget(DiarioTreinosApp(repository: newRepository()));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Nenhum exercício ainda'), findsOneWidget);
-
-    await tester.tap(find.text('Carregar exemplo'));
+    final repository = newRepository();
+    await repository.saveExercise(exercise('e1', 'Supino reto'));
+    for (var week = 0; week < 4; week++) {
+      await repository.saveLog(
+        log('l$week', 'e1', DateTime(2026, 11, 1 + week * 7), [
+          (10, 50.0 + week * 2.5),
+        ]),
+      );
+    }
+    await tester.pumpWidget(DiarioTreinosApp(repository: repository));
     await tester.pumpAndSettle();
 
     expect(find.text('Supino reto'), findsOneWidget);
-    expect(find.textContaining('50 treinos registrados'), findsOneWidget);
+    expect(find.textContaining('4 treinos registrados'), findsOneWidget);
 
     await tester.tap(find.text('Supino reto'));
     await tester.pumpAndSettle();
 
     expect(find.text('Gráfico de evolução'), findsOneWidget);
     expect(find.byType(LineChart), findsOneWidget);
-    expect(find.text('Histórico'), findsOneWidget);
+    expect(find.text('57,5 kg'), findsOneWidget); // recorde
 
     await tester.tap(find.text('Volume'));
     await tester.pumpAndSettle();
@@ -32,6 +39,24 @@ void main() {
       find.text('Soma de repetições × carga de todas as séries.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('servidor fora do ar mostra erro e permite tentar de novo', (
+    tester,
+  ) async {
+    useTallScreen(tester);
+    final repository = newRepository()
+      ..failWith = const ApiException('Sem conexão com o servidor.');
+    await tester.pumpWidget(DiarioTreinosApp(repository: repository));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Não foi possível carregar'), findsOneWidget);
+    expect(find.textContaining('Sem conexão com o servidor.'), findsOneWidget);
+
+    repository.failWith = null;
+    await tester.tap(find.text('Tentar de novo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhum exercício ainda'), findsOneWidget);
   });
 
   testWidgets('cadastra exercício e registra um treino', (tester) async {

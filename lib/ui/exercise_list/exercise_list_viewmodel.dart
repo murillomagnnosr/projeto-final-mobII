@@ -1,11 +1,11 @@
 import '../../core/base_view_model.dart';
 import '../../core/types.dart';
 import '../../core/validators.dart';
+import '../../data/api/api_client.dart';
 import '../../data/models/exercise.dart';
 import '../../data/models/muscle_group.dart';
 import '../../data/models/training_log.dart';
 import '../../data/repositories/workout_repository.dart';
-import '../../data/sample/sample_data.dart';
 
 /// Dados de um exercício já prontos para a lista.
 class ExerciseSummary {
@@ -79,8 +79,8 @@ class ExerciseListViewModel extends BaseViewModel {
       }
       _loadedOnce = true;
       setError(null);
-    } catch (_) {
-      setError('Não foi possível carregar os exercícios.');
+    } catch (e) {
+      setError(describeError(e, 'Não foi possível carregar os exercícios.'));
     } finally {
       setLoading(false);
     }
@@ -107,22 +107,22 @@ class ExerciseListViewModel extends BaseViewModel {
           createdAt: _clock(),
         ),
       );
-    } catch (_) {
-      return 'Não foi possível salvar o exercício.';
+    } catch (e) {
+      return describeError(e, 'Não foi possível salvar o exercício.');
     }
     await load();
     return null;
   }
 
-  Future<void> deleteExercise(String exerciseId) async {
-    await _repository.deleteExercise(exerciseId);
+  /// Exclui o exercício. Retorna a mensagem de erro ou `null` se deu certo.
+  Future<String?> deleteExercise(String exerciseId) async {
+    try {
+      await _repository.deleteExercise(exerciseId);
+    } catch (e) {
+      return describeError(e, 'Não foi possível excluir o exercício.');
+    }
     await load();
-  }
-
-  Future<void> loadSampleData() async {
-    setLoading(true);
-    await SampleData.populate(_repository, newId: _newId, now: _clock());
-    await load();
+    return null;
   }
 
   ExerciseSummary _summarize(Exercise exercise, List<TrainingLog> logs) =>

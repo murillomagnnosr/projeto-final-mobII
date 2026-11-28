@@ -1,6 +1,7 @@
 import '../../core/base_view_model.dart';
 import '../../core/formatters.dart';
 import '../../core/types.dart';
+import '../../data/api/api_client.dart';
 import '../../data/models/training_log.dart';
 import '../../data/models/workout_set.dart';
 import '../../data/repositories/workout_repository.dart';
@@ -163,8 +164,8 @@ class TrainingLogFormViewModel extends BaseViewModel {
         ),
       );
       return true;
-    } catch (_) {
-      setError('Não foi possível salvar o treino.');
+    } catch (e) {
+      setError(describeError(e, 'Não foi possível salvar o treino.'));
       return false;
     } finally {
       setLoading(false);

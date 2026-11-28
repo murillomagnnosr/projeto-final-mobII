@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../../core/base_view_model.dart';
 import '../../core/validators.dart';
+import '../../data/api/api_client.dart';
 import '../../data/models/exercise.dart';
 import '../../data/models/muscle_group.dart';
 import '../../data/models/progress_metric.dart';
@@ -61,8 +62,8 @@ class ExerciseDetailViewModel extends BaseViewModel {
     try {
       _logs = await _repository.getLogs(exerciseId: _exercise.id);
       setError(null);
-    } catch (_) {
-      setError('Não foi possível carregar o histórico.');
+    } catch (e) {
+      setError(describeError(e, 'Não foi possível carregar o histórico.'));
     } finally {
       setLoading(false);
     }
@@ -74,34 +75,56 @@ class ExerciseDetailViewModel extends BaseViewModel {
     notifyListeners();
   }
 
-  /// Remove o registro imediatamente da tela e depois do armazenamento.
-  Future<void> deleteLog(String logId) async {
+  /// Remove o registro da tela na hora e depois no servidor. Se o servidor
+  /// falhar, recarrega o histórico e devolve a mensagem de erro.
+  Future<String?> deleteLog(String logId) async {
     _logs = _logs.where((l) => l.id != logId).toList();
     notifyListeners();
-    await _repository.deleteLog(logId);
+    try {
+      await _repository.deleteLog(logId);
+      return null;
+    } catch (e) {
+      await load();
+      return describeError(e, 'Não foi possível excluir o treino.');
+    }
   }
 
-  /// Desfaz uma exclusão.
-  Future<void> restoreLog(TrainingLog log) async {
-    await _repository.saveLog(log);
+  /// Desfaz uma exclusão. Retorna o erro ou `null`.
+  Future<String?> restoreLog(TrainingLog log) async {
+    try {
+      await _repository.saveLog(log);
+    } catch (e) {
+      return describeError(e, 'Não foi possível restaurar o treino.');
+    }
     await load();
+    return null;
   }
 
   /// Renomeia/reclassifica o exercício. Retorna o erro ou `null`.
+  ///
+  /// Nome vazio/longo é checado aqui; nome duplicado é recusado pelo
+  /// servidor (409), cuja mensagem é repassada.
   Future<String?> updateExercise(String name, MuscleGroup group) async {
-    final existing = await _repository.getExercises();
-    final validation = validateExerciseName(
-      name,
-      existing,
-      ignoreId: _exercise.id,
-    );
+    final validation = validateExerciseName(name, const []);
     if (validation != null) return validation;
     final updated = _exercise.copyWith(name: name.trim(), muscleGroup: group);
-    await _repository.saveExercise(updated);
+    try {
+      await _repository.saveExercise(updated);
+    } catch (e) {
+      return describeError(e, 'Não foi possível salvar o exercício.');
+    }
     _exercise = updated;
     notifyListeners();
     return null;
   }
 
-  Future<void> deleteExercise() => _repository.deleteExercise(_exercise.id);
+  /// Exclui o exercício e o histórico. Retorna o erro ou `null`.
+  Future<String?> deleteExercise() async {
+    try {
+      await _repository.deleteExercise(_exercise.id);
+      return null;
+    } catch (e) {
+      return describeError(e, 'Não foi possível excluir o exercício.');
+    }
+  }
 }

@@ -7,6 +7,7 @@ import '../../data/models/progress_metric.dart';
 import '../../data/models/training_log.dart';
 import '../../data/repositories/workout_repository.dart';
 import '../shared/app_theme.dart';
+import '../shared/error_banner.dart';
 import '../shared/exercise_form_dialog.dart';
 import '../training_log_form/training_log_form_view.dart';
 import 'exercise_detail_viewmodel.dart';
@@ -35,6 +36,7 @@ class ExerciseDetailView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(vm.exercise.name),
+        bottom: loadingBar(vm.isLoading && vm.hasLogs),
         actions: [
           PopupMenuButton<_MenuAction>(
             onSelected: (action) => switch (action) {
@@ -66,6 +68,10 @@ class ExerciseDetailView extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                 children: [
+                  if (vm.error != null) ...[
+                    ErrorBanner(message: vm.error!, onRetry: vm.load),
+                    const SizedBox(height: 12),
+                  ],
                   _StatsRow(vm: vm),
                   const SizedBox(height: 12),
                   _ChartCard(vm: vm),
@@ -125,13 +131,18 @@ class ExerciseDetailView extends StatelessWidget {
   Future<void> _deleteExercise(BuildContext context) async {
     final vm = context.read<ExerciseDetailViewModel>();
     final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     final confirmed = await showConfirmDialog(
       context,
       title: 'Excluir "${vm.exercise.name}"?',
       message: 'Todo o histórico de treinos deste exercício será apagado.',
     );
     if (!confirmed) return;
-    await vm.deleteExercise();
+    final error = await vm.deleteExercise();
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
     navigator.pop();
   }
 }
@@ -259,21 +270,25 @@ class _DismissibleLog extends StatelessWidget {
         ),
         child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
       ),
-      onDismissed: (_) {
+      onDismissed: (_) async {
         final vm = context.read<ExerciseDetailViewModel>();
         final messenger = ScaffoldMessenger.of(context);
-        vm.deleteLog(log.id);
-        messenger
+        void show(String text, {SnackBarAction? action}) => messenger
           ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text('Treino de ${formatDate(log.date)} excluído.'),
-              action: SnackBarAction(
-                label: 'Desfazer',
-                onPressed: () => vm.restoreLog(log),
-              ),
-            ),
-          );
+          ..showSnackBar(SnackBar(content: Text(text), action: action));
+
+        final error = await vm.deleteLog(log.id);
+        if (error != null) return show(error);
+        show(
+          'Treino de ${formatDate(log.date)} excluído.',
+          action: SnackBarAction(
+            label: 'Desfazer',
+            onPressed: () async {
+              final restoreError = await vm.restoreLog(log);
+              if (restoreError != null) show(restoreError);
+            },
+          ),
+        );
       },
       child: LogCard(log: log, isRecord: isRecord, onTap: onTap),
     );
