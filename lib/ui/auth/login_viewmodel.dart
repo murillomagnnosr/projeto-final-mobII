@@ -7,28 +7,34 @@ class LoginViewModel extends BaseViewModel {
   LoginViewModel(this._session) : _info = _session.takeSignOutReason();
 
   static final RegExp _emailPattern = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
+  static final RegExp _usernamePattern = RegExp(r'^[a-zA-Z0-9._-]+$');
   static const int minPasswordLength = 6;
 
   final AuthSession _session;
 
-  String _email = '';
+  String _login = '';
   String _password = '';
   bool _passwordVisible = false;
   bool _submitted = false;
   String? _info;
 
-  String get email => _email;
+  /// Usuário (ex.: `murillo`) ou e-mail (ex.: `murillo@treino.dev`).
+  String get login => _login;
   String get password => _password;
   bool get passwordVisible => _passwordVisible;
 
   /// Aviso neutro (ex.: "Sua sessão expirou").
   String? get info => _info;
 
-  String? get emailError {
+  String? get loginError {
     if (!_submitted) return null;
-    final email = _email.trim();
-    if (email.isEmpty) return 'Informe seu e-mail.';
-    if (!_emailPattern.hasMatch(email)) return 'E-mail inválido.';
+    final login = _login.trim();
+    if (login.isEmpty) return 'Informe seu usuário ou e-mail.';
+    if (login.contains('@')) {
+      if (!_emailPattern.hasMatch(login)) return 'E-mail inválido.';
+    } else if (!_usernamePattern.hasMatch(login)) {
+      return 'Usuário inválido.';
+    }
     return null;
   }
 
@@ -41,8 +47,8 @@ class LoginViewModel extends BaseViewModel {
     return null;
   }
 
-  void setEmail(String value) {
-    _email = value;
+  void setLogin(String value) {
+    _login = value;
     _clearMessages();
     notifyListeners();
   }
@@ -64,14 +70,14 @@ class LoginViewModel extends BaseViewModel {
     if (isLoading) return false;
     _submitted = true;
     _info = null;
-    if (emailError != null || passwordError != null) {
+    if (loginError != null || passwordError != null) {
       notifyListeners();
       return false;
     }
     setError(null);
     setLoading(true);
     try {
-      await _session.login(_email.trim(), _password);
+      await _session.login(_login.trim(), _password);
       return true;
     } catch (e) {
       setError(describeError(e, 'Não foi possível entrar.'));

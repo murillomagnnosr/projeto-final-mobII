@@ -15,7 +15,7 @@ import 'fakes/in_memory_workout_repository.dart';
 
 InMemoryWorkoutRepository newRepository() => InMemoryWorkoutRepository();
 
-/// Sessão de teste; por padrão já logada como Ana.
+/// Sessão de teste; por padrão já logada como murillo.
 Future<AuthSession> newSession({
   bool signedIn = true,
   FakeAuthRepository? auth,
@@ -23,7 +23,9 @@ Future<AuthSession> newSession({
   final session = AuthSession(
     auth ?? FakeAuthRepository(),
     InMemorySessionStorage(
-      signedIn ? const SessionData(token: 'token-ana', user: ana) : null,
+      signedIn
+          ? const SessionData(token: 'token-murillo', user: murillo)
+          : null,
     ),
   );
   await session.restore();

@@ -80,21 +80,23 @@ class LoginView extends StatelessWidget {
                     child: Column(
                       children: [
                         TextField(
-                          key: const ValueKey('login-email'),
+                          key: const ValueKey('login-user'),
                           enabled: !vm.isLoading,
                           keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.next,
                           autocorrect: false,
+                          enableSuggestions: false,
+                          textCapitalization: TextCapitalization.none,
                           autofillHints: const [
-                            AutofillHints.email,
                             AutofillHints.username,
+                            AutofillHints.email,
                           ],
                           decoration: InputDecoration(
-                            labelText: 'E-mail',
-                            prefixIcon: const Icon(Icons.mail_outline),
-                            errorText: vm.emailError,
+                            labelText: 'Usuário ou e-mail',
+                            prefixIcon: const Icon(Icons.person_outline),
+                            errorText: vm.loginError,
                           ),
-                          onChanged: vm.setEmail,
+                          onChanged: vm.setLogin,
                         ),
                         const SizedBox(height: 16),
                         TextField(
@@ -224,8 +226,8 @@ class _DemoAccounts extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             SelectableText(
-              'ana@treino.dev · 123456 (com histórico)\n'
-              'bruno@treino.dev · 123456 (sem dados)',
+              'murillo · 123456 (com histórico)\n'
+              'admin · 123456 (sem dados)',
               style: muted,
             ),
           ],

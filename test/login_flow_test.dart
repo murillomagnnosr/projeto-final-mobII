@@ -27,7 +27,7 @@ void main() {
     String email,
     String password,
   ) async {
-    await tester.enterText(find.byKey(const ValueKey('login-email')), email);
+    await tester.enterText(find.byKey(const ValueKey('login-user')), email);
     await tester.enterText(
       find.byKey(const ValueKey('login-password')),
       password,
@@ -45,14 +45,14 @@ void main() {
 
     await tester.tap(find.text('Entrar'));
     await tester.pumpAndSettle();
-    expect(find.text('Informe seu e-mail.'), findsOneWidget);
+    expect(find.text('Informe seu usuário ou e-mail.'), findsOneWidget);
     expect(find.text('Informe sua senha.'), findsOneWidget);
   });
 
   testWidgets('senha errada mostra o erro e continua no login', (tester) async {
     await pumpSignedOutApp(tester);
-    await fillAndSubmit(tester, 'ana@treino.dev', 'errada');
-    expect(find.text('E-mail ou senha incorretos.'), findsOneWidget);
+    await fillAndSubmit(tester, 'murillo@treino.dev', 'errada');
+    expect(find.text('Usuário ou senha incorretos.'), findsOneWidget);
     expect(find.text('Supino reto'), findsNothing);
   });
 
@@ -60,15 +60,15 @@ void main() {
     tester,
   ) async {
     final session = await pumpSignedOutApp(tester);
-    await fillAndSubmit(tester, 'ana@treino.dev', '123456');
+    await fillAndSubmit(tester, 'murillo', '123456'); // pelo usuário
 
     expect(session.isSignedIn, isTrue);
-    expect(find.text('Olá, Ana!'), findsOneWidget);
+    expect(find.text('Olá, Murillo!'), findsOneWidget);
     expect(find.text('Supino reto'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Conta'));
     await tester.pumpAndSettle();
-    expect(find.text('ana@treino.dev'), findsOneWidget);
+    expect(find.text('murillo@treino.dev'), findsOneWidget);
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Sair'));
@@ -82,7 +82,7 @@ void main() {
     tester,
   ) async {
     final session = await pumpSignedOutApp(tester);
-    await fillAndSubmit(tester, 'ana@treino.dev', '123456');
+    await fillAndSubmit(tester, 'murillo@treino.dev', '123456');
     await tester.tap(find.text('Supino reto'));
     await tester.pumpAndSettle();
     expect(find.text('Gráfico de evolução'), findsOneWidget);
@@ -102,7 +102,7 @@ void main() {
       DiarioTreinosApp(session: session, workoutRepository: newRepository()),
     );
     await tester.pumpAndSettle();
-    await fillAndSubmit(tester, 'ana@treino.dev', '123456');
+    await fillAndSubmit(tester, 'murillo@treino.dev', '123456');
     expect(find.text('Sem conexão com o servidor.'), findsOneWidget);
   });
 }

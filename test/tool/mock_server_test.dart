@@ -12,7 +12,7 @@ import '../../tool/mock_server/seed.dart';
 void main() {
   late MockServer server;
 
-  /// Token enviado por [call]; o setUp entra como Ana (conta com o seed).
+  /// Token enviado por [call]; o setUp entra como murillo (conta com o seed).
   String? token;
 
   Uri url(String path) => Uri.parse('${server.baseUrl}$path');
@@ -32,15 +32,15 @@ void main() {
 
   String errorCode(dynamic body) => (body as Map)['error']['code'] as String;
 
-  Future<String> login(String email) async {
+  Future<String> login(String identifier) async {
     final saved = token;
     token = null;
     final (status, body) = await call('POST', '/auth/login', {
-      'email': email,
+      'login': identifier,
       'password': '123456',
     });
     token = saved;
-    expect(status, 200, reason: 'login de $email');
+    expect(status, 200, reason: 'login de $identifier');
     return body['token'] as String;
   }
 
@@ -52,36 +52,55 @@ void main() {
       clock: () => DateTime(2026, 11, 27),
     );
     token = null;
-    token = await login('ana@treino.dev');
+    token = await login('murillo');
   });
 
   tearDown(() => server.close());
 
   group('autenticação', () {
-    test('login devolve token e usuário (sem senha)', () async {
+    test('login pelo usuário devolve token e usuário (sem senha)', () async {
       token = null;
       final (status, body) = await call('POST', '/auth/login', {
-        'email': ' ANA@treino.dev ',
+        'login': ' MURILLO ',
         'password': '123456',
       });
       expect(status, 200);
       expect(body['token'], isA<String>());
       expect(body['user'], {
         'id': 'u-1',
-        'name': 'Ana Souza',
-        'email': 'ana@treino.dev',
+        'username': 'murillo',
+        'name': 'Murillo',
+        'email': 'murillo@treino.dev',
       });
+    });
+
+    test('login também aceita o e-mail (e a chave antiga "email")', () async {
+      token = null;
+      for (final body in [
+        {'login': 'admin@treino.dev', 'password': '123456'},
+        {'email': 'admin', 'password': '123456'},
+      ]) {
+        final (status, response) = await call('POST', '/auth/login', body);
+        expect(status, 200, reason: '$body');
+        expect(response['user']['username'], 'admin');
+      }
     });
 
     test('credenciais erradas: 401; campos vazios: 400', () async {
       token = null;
       final (wrong, body) = await call('POST', '/auth/login', {
-        'email': 'ana@treino.dev',
+        'login': 'murillo',
         'password': 'x',
       });
       expect(wrong, 401);
       expect(errorCode(body), 'invalid_credentials');
-      final (empty, _) = await call('POST', '/auth/login', {'email': ''});
+      expect(body['error']['message'], 'Usuário ou senha incorretos.');
+      final (unknown, _) = await call('POST', '/auth/login', {
+        'login': 'ana',
+        'password': '123456',
+      });
+      expect(unknown, 401);
+      final (empty, _) = await call('POST', '/auth/login', {'login': ''});
       expect(empty, 400);
     });
 
@@ -97,7 +116,7 @@ void main() {
     test('GET /auth/me devolve o usuário do token', () async {
       final (status, body) = await call('GET', '/auth/me');
       expect(status, 200);
-      expect(body['email'], 'ana@treino.dev');
+      expect(body['username'], 'murillo');
     });
 
     test('logout invalida o token', () async {
@@ -106,16 +125,16 @@ void main() {
     });
 
     test('cada usuário só vê os próprios dados', () async {
-      token = await login('bruno@treino.dev');
+      token = await login('admin');
       final (_, empty) = await call('GET', '/exercises');
       expect(empty, isEmpty);
       await call('PUT', '/exercises/b1', {
-        'name': 'Supino reto', // mesmo nome da Ana: não conflita
+        'name': 'Supino reto', // mesmo nome do murillo: não conflita
         'muscleGroup': 'peito',
       });
       expect((await call('GET', '/exercises')).$2, hasLength(1));
 
-      token = await login('ana@treino.dev');
+      token = await login('murillo');
       expect((await call('GET', '/exercises')).$2, hasLength(5));
       expect((await call('DELETE', '/exercises/b1')).$1, 404);
     });

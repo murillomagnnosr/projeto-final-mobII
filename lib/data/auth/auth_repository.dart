@@ -3,9 +3,9 @@ import '../models/user.dart';
 
 /// Contrato de autenticação.
 abstract interface class AuthRepository {
-  /// Entra com e-mail e senha. Lança [ApiException] (ex.: 401 credenciais
+  /// Entra com usuário (ou e-mail) e senha. Lança [ApiException] (ex.: 401 credenciais
   /// incorretas, ou erro de rede).
-  Future<SessionData> login(String email, String password);
+  Future<SessionData> login(String identifier, String password);
 
   /// Invalida o token atual no servidor.
   Future<void> logout();
@@ -18,9 +18,9 @@ class RemoteAuthRepository implements AuthRepository {
   final ApiClient _api;
 
   @override
-  Future<SessionData> login(String email, String password) async {
+  Future<SessionData> login(String identifier, String password) async {
     final json = await _api.post('/auth/login', {
-      'email': email.trim(),
+      'login': identifier.trim(),
       'password': password,
     });
     return SessionData.fromJson(json as Map<String, dynamic>);

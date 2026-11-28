@@ -13,7 +13,7 @@ por um servidor mock** (`tool/mock_server.dart`).
 
 | Evolução (carga máx.) | Evolução (volume) | Registrar treino | Outra conta (vazia) | Servidor fora do ar |
 |---|---|---|---|---|
-| ![Carga](docs/screenshots/03-detalhe-carga.png) | ![Volume](docs/screenshots/04-detalhe-volume.png) | ![Registrar](docs/screenshots/05-registrar-treino.png) | ![Bruno](docs/screenshots/08-bruno-vazio.png) | ![Sem servidor](docs/screenshots/06-sem-servidor.png) |
+| ![Carga](docs/screenshots/03-detalhe-carga.png) | ![Volume](docs/screenshots/04-detalhe-volume.png) | ![Registrar](docs/screenshots/05-registrar-treino.png) | ![Admin](docs/screenshots/08-admin-vazio.png) | ![Sem servidor](docs/screenshots/06-sem-servidor.png) |
 
 ## Como rodar
 
@@ -41,22 +41,22 @@ por um servidor mock** (`tool/mock_server.dart`).
 3. Testes e análise:
 
    ```bash
-   flutter test     # 72 testes: modelos, ViewModels, login, widgets, servidor mock e app ↔ servidor
+   flutter test     # 74 testes: modelos, ViewModels, login, widgets, servidor mock e app ↔ servidor
    flutter analyze
    ```
 
 **Contas de teste** (aparecem também na tela de login):
 
-| E-mail | Senha | Dados |
-|---|---|---|
-| `ana@treino.dev` | `123456` | 5 exercícios com 10 semanas de treinos |
-| `bruno@treino.dev` | `123456` | conta vazia |
+| Usuário | E-mail (também aceito) | Senha | Dados |
+|---|---|---|---|
+| `murillo` | `murillo@treino.dev` | `123456` | 5 exercícios com 10 semanas de treinos |
+| `admin` | `admin@treino.dev` | `123456` | conta vazia |
 
 O contrato da API (rotas, formatos, códigos de erro) está em [docs/api.md](docs/api.md).
 
 ## Funcionalidades
 
-- **Login** com e-mail e senha validado pelo servidor (token Bearer):
+- **Login** com usuário (ou e-mail) e senha, validado pelo servidor (token Bearer):
   - validação dos campos, mensagem do servidor para senha errada, mostrar/ocultar senha;
   - a sessão fica salva no aparelho (`shared_preferences`): ao reabrir, o app vai direto para a lista;
   - menu da conta (avatar com iniciais) com nome, e-mail e **Sair**;

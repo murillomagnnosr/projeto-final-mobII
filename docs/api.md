@@ -18,10 +18,10 @@ Para outro endereço: `flutter run --dart-define=API_BASE_URL=http://IP:PORTA`.
 
 ## Contas e autenticação
 
-| E-mail | Senha | Dados iniciais |
-|---|---|---|
-| `ana@treino.dev` | `123456` | 5 exercícios com 10 semanas de treinos (`tool/mock_server/seed.dart`) |
-| `bruno@treino.dev` | `123456` | vazia |
+| Usuário | E-mail | Senha | Dados iniciais |
+|---|---|---|---|
+| `murillo` | `murillo@treino.dev` | `123456` | 5 exercícios com 10 semanas de treinos (`tool/mock_server/seed.dart`) |
+| `admin` | `admin@treino.dev` | `123456` | vazia |
 
 Cada usuário só enxerga e altera os próprios exercícios e treinos. As rotas de dados exigem o
 cabeçalho `Authorization: Bearer <token>`, com o token devolvido pelo login; sem ele (ou com token
@@ -32,7 +32,7 @@ os dados ao seed.
 
 | Método | Rota | Corpo | Resposta |
 |---|---|---|---|
-| POST | `/auth/login` | `{"email", "password"}` | `{"token", "user": {"id","name","email"}}` · 400 campos vazios · 401 `invalid_credentials` |
+| POST | `/auth/login` | `{"login", "password"}` — `login` é o usuário ou o e-mail (a chave `email` também é aceita) | `{"token", "user": {"id","username","name","email"}}` · 400 campos vazios · 401 `invalid_credentials` |
 | GET | `/auth/me` | — | usuário do token · 401 |
 | POST | `/auth/logout` | — | 204 (token deixa de valer) · 401 |
 

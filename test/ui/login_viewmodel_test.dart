@@ -17,31 +17,44 @@ void main() {
   });
 
   test('não mostra erros antes de tentar entrar', () {
-    expect(vm.emailError, isNull);
+    expect(vm.loginError, isNull);
     expect(vm.passwordError, isNull);
     expect(vm.info, isNull);
   });
 
   test('valida e-mail e senha ao enviar, sem chamar o servidor', () async {
     expect(await vm.submit(), isFalse);
-    expect(vm.emailError, 'Informe seu e-mail.');
+    expect(vm.loginError, 'Informe seu usuário ou e-mail.');
     expect(vm.passwordError, 'Informe sua senha.');
 
     vm
-      ..setEmail('ana@')
+      ..setLogin('murillo@')
       ..setPassword('123');
     expect(await vm.submit(), isFalse);
-    expect(vm.emailError, 'E-mail inválido.');
+    expect(vm.loginError, 'E-mail inválido.');
     expect(vm.passwordError, 'A senha tem pelo menos 6 caracteres.');
     expect(session.isSignedIn, isFalse);
   });
 
+  test('aceita usuário simples ou e-mail; recusa usuário com espaço', () async {
+    vm
+      ..setLogin('meu usuario')
+      ..setPassword('123456');
+    expect(await vm.submit(), isFalse);
+    expect(vm.loginError, 'Usuário inválido.');
+
+    vm.setLogin('murillo');
+    expect(vm.loginError, isNull);
+    expect(await vm.submit(), isTrue);
+    expect(session.user?.email, 'murillo@treino.dev');
+  });
+
   test('credenciais erradas mostram a mensagem do servidor', () async {
     vm
-      ..setEmail('ana@treino.dev')
+      ..setLogin('murillo@treino.dev')
       ..setPassword('errada');
     expect(await vm.submit(), isFalse);
-    expect(vm.error, 'E-mail ou senha incorretos.');
+    expect(vm.error, 'Usuário ou senha incorretos.');
     expect(vm.isLoading, isFalse);
 
     vm.setPassword('errada2'); // editar limpa o erro
@@ -50,18 +63,18 @@ void main() {
 
   test('login certo abre a sessão (e-mail com espaços é aceito)', () async {
     vm
-      ..setEmail('  ana@treino.dev ')
+      ..setLogin('  murillo@treino.dev ')
       ..setPassword('123456');
     expect(await vm.submit(), isTrue);
     expect(session.isSignedIn, isTrue);
-    expect(session.user?.name, 'Ana Souza');
-    expect(session.token, 'token-ana');
+    expect(session.user?.name, 'Murillo');
+    expect(session.token, 'token-murillo');
   });
 
   test('servidor fora do ar vira mensagem de erro', () async {
     auth.failWith = const ApiException('Sem conexão com o servidor.');
     vm
-      ..setEmail('ana@treino.dev')
+      ..setLogin('murillo@treino.dev')
       ..setPassword('123456');
     expect(await vm.submit(), isFalse);
     expect(vm.error, 'Sem conexão com o servidor.');
@@ -76,7 +89,7 @@ void main() {
     expect(first.info, AuthSession.expiredMessage);
     expect(LoginViewModel(expiring).info, isNull);
 
-    first.setEmail('a'); // começar a digitar esconde o aviso
+    first.setLogin('a'); // começar a digitar esconde o aviso
     expect(first.info, isNull);
   });
 

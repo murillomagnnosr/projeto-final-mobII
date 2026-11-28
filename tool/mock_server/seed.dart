@@ -64,20 +64,23 @@ SeedData buildSeed(DateTime now) {
   return SeedData(exercises, logs);
 }
 
-/// Contas de teste do mock. A Ana já vem com o histórico de exemplo; o Bruno
-/// começa vazio (mostra que cada usuário só vê os próprios dados).
+/// Contas de teste do mock. Entra-se com o usuário ou com o e-mail.
+/// O murillo já vem com o histórico de exemplo; o admin começa vazio
+/// (mostra que cada usuário só vê os próprios dados).
 const seedUsers = [
   {
     'id': 'u-1',
-    'name': 'Ana Souza',
-    'email': 'ana@treino.dev',
+    'username': 'murillo',
+    'name': 'Murillo',
+    'email': 'murillo@treino.dev',
     'password': '123456',
     'withSampleData': true,
   },
   {
     'id': 'u-2',
-    'name': 'Bruno Lima',
-    'email': 'bruno@treino.dev',
+    'username': 'admin',
+    'name': 'Administrador',
+    'email': 'admin@treino.dev',
     'password': '123456',
     'withSampleData': false,
   },

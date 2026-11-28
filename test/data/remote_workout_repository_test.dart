@@ -32,7 +32,7 @@ void main() {
     );
     session = AuthSession(RemoteAuthRepository(api), InMemorySessionStorage());
     repository = RemoteWorkoutRepository(api);
-    await session.login('ana@treino.dev', '123456');
+    await session.login('murillo', '123456');
   });
 
   tearDown(() async {
@@ -42,21 +42,21 @@ void main() {
 
   group('autenticação', () {
     test('login pela API traz o usuário e libera os dados', () async {
-      expect(session.user?.name, 'Ana Souza');
+      expect(session.user?.name, 'Murillo');
       expect(session.token, isNotEmpty);
     });
 
     test('senha errada: ApiException 401 sem derrubar a sessão', () async {
       await session.logout();
       await expectLater(
-        session.login('ana@treino.dev', 'errada'),
+        session.login('murillo@treino.dev', 'errada'),
         throwsA(
           isA<ApiException>()
               .having((e) => e.statusCode, 'statusCode', 401)
               .having(
                 (e) => e.message,
                 'message',
-                'E-mail ou senha incorretos.',
+                'Usuário ou senha incorretos.',
               ),
         ),
       );
@@ -69,7 +69,7 @@ void main() {
       // Simula o app ainda usando o token antigo:
       final stale = AuthSession(
         RemoteAuthRepository(api),
-        InMemorySessionStorage(SessionData(token: oldToken, user: ana)),
+        InMemorySessionStorage(SessionData(token: oldToken, user: murillo)),
       );
       await stale.restore();
       session = stale;
@@ -82,9 +82,9 @@ void main() {
       expect(stale.takeSignOutReason(), AuthSession.expiredMessage);
     });
 
-    test('Bruno entra e não vê os dados da Ana', () async {
+    test('admin entra e não vê os dados do murillo', () async {
       await session.logout();
-      await session.login('bruno@treino.dev', '123456');
+      await session.login('admin', '123456');
       expect(await repository.getExercises(), isEmpty);
     });
   });

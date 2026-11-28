@@ -252,24 +252,27 @@ class MockServer {
   // Autenticação
 
   Map<String, Object> _login(Map<String, dynamic> body) {
-    final email = body['email'];
+    // `login` aceita o usuário ou o e-mail; `email` continua aceito.
+    final login = body['login'] ?? body['email'];
     final password = body['password'];
-    if (email is! String ||
-        email.trim().isEmpty ||
+    if (login is! String ||
+        login.trim().isEmpty ||
         password is! String ||
         password.isEmpty) {
-      throw const _ApiError(400, 'validation', 'Informe e-mail e senha.');
+      throw const _ApiError(400, 'validation', 'Informe usuário e senha.');
     }
+    final identifier = login.trim().toLowerCase();
     final matches = seedUsers.where(
       (u) =>
-          (u['email'] as String).toLowerCase() == email.trim().toLowerCase() &&
+          (u['username'] == identifier ||
+              (u['email'] as String).toLowerCase() == identifier) &&
           u['password'] == password,
     );
     if (matches.isEmpty) {
       throw const _ApiError(
         401,
         'invalid_credentials',
-        'E-mail ou senha incorretos.',
+        'Usuário ou senha incorretos.',
       );
     }
     final token = _newToken();
@@ -301,6 +304,7 @@ class MockServer {
 
   static Map<String, Object> _publicUser(Map<String, Object> user) => {
     'id': user['id']!,
+    'username': user['username']!,
     'name': user['name']!,
     'email': user['email']!,
   };

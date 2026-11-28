@@ -1,7 +1,8 @@
 // Servidor mock da API do Diário de Treinos (contrato em docs/api.md).
 //
 // Uso: dart run tool/mock_server.dart [--port <porta>] [--empty]
-// Contas: ana@treino.dev / 123456 (com dados) e bruno@treino.dev / 123456.
+// Contas (usuário ou e-mail / senha): murillo / 123456 (com dados) e
+// admin / 123456 (vazia).
 // Sobe em http://localhost:8090 (no emulador Android, http://10.0.2.2:8090)
 // já com 5 exercícios e 10 semanas de treinos de exemplo.
 //
@@ -52,8 +53,8 @@ Future<void> main(List<String> args) async {
     ..writeln('Mock do Diário de Treinos em http://localhost:${server.port}')
     ..writeln('Emulador Android: http://10.0.2.2:${server.port}')
     ..writeln(
-      'Contas: ana@treino.dev / 123456 (${server.exerciseCount} exercícios, '
-      '${server.logCount} treinos) e bruno@treino.dev / 123456 (vazia).',
+      'Contas: murillo / 123456 (${server.exerciseCount} exercícios, '
+      '${server.logCount} treinos) e admin / 123456 (vazia).',
     )
     ..writeln(
       'Latência: ${options.minLatency.inMilliseconds}–'

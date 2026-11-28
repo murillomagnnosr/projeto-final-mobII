@@ -15,7 +15,7 @@ class User {
   /// Primeiro nome, para saudações.
   String get firstName => name.split(' ').first;
 
-  /// Iniciais para o avatar (ex.: "Ana Souza" → "AS").
+  /// Iniciais para o avatar (ex.: "Maria Silva" → "MS").
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+'))
       ..removeWhere((p) => p.isEmpty);

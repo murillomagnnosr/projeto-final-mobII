@@ -2,9 +2,9 @@ import 'package:diario_treinos/data/api/api_client.dart';
 import 'package:diario_treinos/data/auth/auth_repository.dart';
 import 'package:diario_treinos/data/models/user.dart';
 
-const ana = User(id: 'u-1', name: 'Ana Souza', email: 'ana@treino.dev');
+const murillo = User(id: 'u-1', name: 'Murillo', email: 'murillo@treino.dev');
 
-/// Autenticação falsa: aceita ana@treino.dev / 123456, como o mock.
+/// Autenticação falsa: aceita `murillo` (ou o e-mail) / 123456, como o mock.
 class FakeAuthRepository implements AuthRepository {
   int logoutCalls = 0;
 
@@ -12,12 +12,14 @@ class FakeAuthRepository implements AuthRepository {
   Object? failWith;
 
   @override
-  Future<SessionData> login(String email, String password) async {
+  Future<SessionData> login(String identifier, String password) async {
     if (failWith != null) throw failWith!;
-    if (email.toLowerCase() != ana.email || password != '123456') {
-      throw const ApiException('E-mail ou senha incorretos.', statusCode: 401);
+    final id = identifier.trim().toLowerCase();
+    final known = id == 'murillo' || id == murillo.email;
+    if (!known || password != '123456') {
+      throw const ApiException('Usuário ou senha incorretos.', statusCode: 401);
     }
-    return const SessionData(token: 'token-ana', user: ana);
+    return const SessionData(token: 'token-murillo', user: murillo);
   }
 
   @override

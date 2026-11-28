@@ -31,8 +31,8 @@ class AuthSession extends ChangeNotifier {
   }
 
   /// Faz login e guarda a sessão. Lança o erro do repositório se falhar.
-  Future<void> login(String email, String password) async {
-    final session = await _repository.login(email, password);
+  Future<void> login(String identifier, String password) async {
+    final session = await _repository.login(identifier, password);
     await _storage.write(session);
     _session = session;
     _signOutReason = null;
