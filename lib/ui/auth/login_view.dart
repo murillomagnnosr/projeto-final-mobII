@@ -75,70 +75,32 @@ class LoginView extends StatelessWidget {
                       message: vm.error!,
                       tone: c.danger,
                     ),
-                  // Campos nativos com o tema do DS (o DsTextField não tem
-                  // ícone de sufixo, envio pelo teclado nem estado desabilitado);
-                  // o rótulo acima do campo segue o padrão visual do DsTextField.
                   AutofillGroup(
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const _FieldLabel('Usuário ou e-mail'),
-                        TextField(
-                          key: const ValueKey('login-user'),
+                        DsTextField(
+                          fieldKey: const ValueKey('login-user'),
+                          label: 'Usuário ou e-mail',
+                          hint: 'Ex.: murillo',
+                          icon: Icons.person_outline,
+                          errorText: vm.loginError,
                           enabled: !vm.isLoading,
+                          autocorrect: false,
                           keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.next,
-                          autocorrect: false,
-                          enableSuggestions: false,
-                          textCapitalization: TextCapitalization.none,
                           autofillHints: const [
                             AutofillHints.username,
                             AutofillHints.email,
                           ],
-                          style: DsTypography.body.copyWith(
-                            color: c.textPrimary,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: 'Ex.: murillo',
-                            prefixIcon: const Icon(
-                              Icons.person_outline,
-                              size: DsSizes.iconMd,
-                            ),
-                            errorText: vm.loginError,
-                          ),
                           onChanged: vm.setLogin,
                         ),
                         const SizedBox(height: DsSpacing.md),
-                        const _FieldLabel('Senha'),
-                        TextField(
-                          key: const ValueKey('login-password'),
+                        DsPasswordField(
+                          fieldKey: const ValueKey('login-password'),
+                          hint: 'Sua senha',
+                          errorText: vm.passwordError,
                           enabled: !vm.isLoading,
-                          obscureText: !vm.passwordVisible,
                           textInputAction: TextInputAction.done,
-                          autofillHints: const [AutofillHints.password],
-                          style: DsTypography.body.copyWith(
-                            color: c.textPrimary,
-                          ),
-                          decoration: InputDecoration(
-                            hintText: 'Sua senha',
-                            prefixIcon: const Icon(
-                              Icons.lock_outline,
-                              size: DsSizes.iconMd,
-                            ),
-                            errorText: vm.passwordError,
-                            suffixIcon: IconButton(
-                              tooltip: vm.passwordVisible
-                                  ? 'Ocultar senha'
-                                  : 'Mostrar senha',
-                              onPressed: vm.togglePasswordVisibility,
-                              icon: Icon(
-                                vm.passwordVisible
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                                size: DsSizes.iconMd,
-                              ),
-                            ),
-                          ),
                           onChanged: vm.setPassword,
                           onSubmitted: (_) => _submit(context, vm),
                         ),
@@ -167,22 +129,6 @@ class LoginView extends StatelessWidget {
     FocusScope.of(context).unfocus();
     if (await vm.submit()) TextInput.finishAutofillContext();
   }
-}
-
-/// Rótulo acima do campo, no estilo do `DsTextField`.
-class _FieldLabel extends StatelessWidget {
-  const _FieldLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: DsSpacing.xs),
-    child: Text(
-      text,
-      style: DsTypography.label.copyWith(color: context.ds.textPrimary),
-    ),
-  );
 }
 
 /// Aviso (sessão expirada) ou erro, na cor do papel semântico [tone].

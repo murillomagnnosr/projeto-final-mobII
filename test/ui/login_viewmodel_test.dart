@@ -92,10 +92,4 @@ void main() {
     first.setLogin('a'); // começar a digitar esconde o aviso
     expect(first.info, isNull);
   });
-
-  test('alternar visibilidade da senha', () {
-    expect(vm.passwordVisible, isFalse);
-    vm.togglePasswordVisibility();
-    expect(vm.passwordVisible, isTrue);
-  });
 }

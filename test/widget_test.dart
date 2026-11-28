@@ -96,11 +96,9 @@ void main() {
     await tester.tap(find.text('Registrar treino'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(
-      find.widgetWithText(TextFormField, 'Repetições'),
-      '12',
-    );
-    await tester.enterText(find.widgetWithText(TextFormField, 'Carga'), '150');
+    // Campos do DS: localizados pela fieldKey de cada série (a 1ª é a 0).
+    await tester.enterText(find.byKey(const ValueKey('reps-0')), '12');
+    await tester.enterText(find.byKey(const ValueKey('weight-0')), '150');
     await tester.tap(find.text('Salvar treino'));
     await tester.pumpAndSettle();
 

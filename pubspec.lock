@@ -70,10 +70,10 @@ packages:
     description:
       path: "."
       ref: main
-      resolved-ref: e02b01e72e58469ce807e4d8431bbb138d519f60
+      resolved-ref: b0f22c619ec5cbdd4ce86464090a3760d2bde5eb
       url: "https://github.com/murillomagnnosr/projetomobileii.git"
     source: git
-    version: "1.0.0"
+    version: "1.1.0"
   equatable:
     dependency: transitive
     description:

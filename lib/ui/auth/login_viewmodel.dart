@@ -14,14 +14,12 @@ class LoginViewModel extends BaseViewModel {
 
   String _login = '';
   String _password = '';
-  bool _passwordVisible = false;
   bool _submitted = false;
   String? _info;
 
   /// Usuário (ex.: `murillo`) ou e-mail (ex.: `murillo@treino.dev`).
   String get login => _login;
   String get password => _password;
-  bool get passwordVisible => _passwordVisible;
 
   /// Aviso neutro (ex.: "Sua sessão expirou").
   String? get info => _info;
@@ -56,11 +54,6 @@ class LoginViewModel extends BaseViewModel {
   void setPassword(String value) {
     _password = value;
     _clearMessages();
-    notifyListeners();
-  }
-
-  void togglePasswordVisibility() {
-    _passwordVisible = !_passwordVisible;
     notifyListeners();
   }
 

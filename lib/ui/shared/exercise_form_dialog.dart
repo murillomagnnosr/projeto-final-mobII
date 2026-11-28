@@ -1,5 +1,6 @@
 import 'package:design_system_ponto/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/validators.dart';
 import '../../data/models/muscle_group.dart';
@@ -54,13 +55,24 @@ class _ExerciseFormDialogState extends State<_ExerciseFormDialog> {
   late final TextEditingController _name = TextEditingController(
     text: widget.initialName,
   );
+  final FocusNode _nameFocus = FocusNode();
   late MuscleGroup _group = widget.initialGroup;
   String? _error;
   bool _saving = false;
 
   @override
+  void initState() {
+    super.initState();
+    // O DsTextField não tem `autofocus`; o foco é pedido após o 1º quadro.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _nameFocus.requestFocus();
+    });
+  }
+
+  @override
   void dispose() {
     _name.dispose();
+    _nameFocus.dispose();
     super.dispose();
   }
 
@@ -87,28 +99,30 @@ class _ExerciseFormDialogState extends State<_ExerciseFormDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            TextField(
-              key: const ValueKey('exercise-name-field'),
+            DsTextField(
+              fieldKey: const ValueKey('exercise-name-field'),
+              label: 'Nome',
+              hint: 'Ex.: Supino reto',
+              icon: Icons.fitness_center,
               controller: _name,
-              autofocus: true,
-              maxLength: maxExerciseNameLength,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: 'Nome',
-                hintText: 'Ex.: Supino reto',
-                errorText: _error,
-              ),
+              focusNode: _nameFocus,
+              errorText: _error,
+              enabled: !_saving,
+              textInputAction: TextInputAction.done,
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(maxExerciseNameLength),
+              ],
               onSubmitted: (_) => _submit(),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: DsSpacing.md),
             Text(
               'Grupo muscular',
               style: DsTypography.label.copyWith(color: context.ds.textPrimary),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: DsSpacing.xs),
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: DsSpacing.xs,
+              runSpacing: DsSpacing.xs,
               children: [
                 for (final group in MuscleGroup.values)
                   ChoiceChip(

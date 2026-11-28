@@ -162,54 +162,87 @@ class TrainingLogFormView extends StatelessWidget {
   }
 }
 
-class _SetRow extends StatelessWidget {
+/// Uma linha de série: repetições × carga, com os campos do DS.
+///
+/// Guarda os controllers dos campos (estado de tela); os valores vão para o
+/// ViewModel a cada digitação.
+class _SetRow extends StatefulWidget {
   const _SetRow({super.key, required this.index, required this.draft});
 
   final int index;
   final SetDraft draft;
 
   @override
+  State<_SetRow> createState() => _SetRowState();
+}
+
+class _SetRowState extends State<_SetRow> {
+  late final TextEditingController _reps = TextEditingController(
+    text: widget.draft.reps,
+  );
+  late final TextEditingController _weight = TextEditingController(
+    text: widget.draft.weight,
+  );
+
+  @override
+  void dispose() {
+    _reps.dispose();
+    _weight.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final vm = context.read<TrainingLogFormViewModel>();
     final watching = context.watch<TrainingLogFormViewModel>();
     final c = context.ds;
+    final key = widget.draft.key;
+    // Altura do rótulo acima do campo (texto + espaço) para alinhar os itens
+    // laterais com o centro da caixa.
+    const labelOffset = 25.0;
+
     return Padding(
       padding: const EdgeInsets.only(bottom: DsSpacing.sm),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(top: DsSpacing.sm),
+            padding: const EdgeInsets.only(top: labelOffset + 12),
             child: CircleAvatar(
               radius: 16,
               backgroundColor: c.accentSoft,
               foregroundColor: c.accent,
-              child: Text('${index + 1}'),
+              child: Text('${widget.index + 1}'),
             ),
           ),
           const SizedBox(width: DsSpacing.sm),
           Expanded(
-            child: TextFormField(
-              key: ValueKey('reps-${draft.key}'),
-              initialValue: draft.reps,
+            child: DsTextField(
+              fieldKey: ValueKey('reps-$key'),
+              label: 'Repetições',
+              controller: _reps,
+              errorText: watching.repsError(key),
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                labelText: 'Repetições',
-                errorText: watching.repsError(draft.key),
-              ),
-              onChanged: (value) => vm.updateReps(draft.key, value),
+              onChanged: (value) => vm.updateReps(key, value),
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(DsSpacing.xs, 18, DsSpacing.xs, 0),
-            child: Text('×'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              DsSpacing.xs,
+              labelOffset + 18,
+              DsSpacing.xs,
+              0,
+            ),
+            child: Text('×', style: TextStyle(color: c.textSecondary)),
           ),
           Expanded(
-            child: TextFormField(
-              key: ValueKey('weight-${draft.key}'),
-              initialValue: draft.weight,
+            child: DsTextField(
+              fieldKey: ValueKey('weight-$key'),
+              label: 'Carga',
+              controller: _weight,
+              errorText: watching.weightError(key),
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
@@ -217,20 +250,26 @@ class _SetRow extends StatelessWidget {
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
               ],
               textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                labelText: 'Carga',
-                suffixText: 'kg',
-                errorText: watching.weightError(draft.key),
+              suffix: SizedBox(
+                width: 40,
+                child: Center(
+                  widthFactor: 1,
+                  child: Text(
+                    'kg',
+                    style: DsTypography.label.copyWith(color: c.textSecondary),
+                  ),
+                ),
               ),
-              onChanged: (value) => vm.updateWeight(draft.key, value),
+              onChanged: (value) => vm.updateWeight(key, value),
             ),
           ),
-          IconButton(
-            tooltip: 'Remover série',
-            onPressed: watching.canRemoveSet
-                ? () => vm.removeSet(draft.key)
-                : null,
-            icon: const Icon(Icons.remove_circle_outline),
+          Padding(
+            padding: const EdgeInsets.only(top: labelOffset + 4),
+            child: IconButton(
+              tooltip: 'Remover série',
+              onPressed: watching.canRemoveSet ? () => vm.removeSet(key) : null,
+              icon: const Icon(Icons.remove_circle_outline),
+            ),
           ),
         ],
       ),

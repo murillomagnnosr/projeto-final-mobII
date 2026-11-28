@@ -19,6 +19,10 @@ por um servidor mock** (`tool/mock_server.dart`).
 |---|
 | ![Escuro](docs/screenshots/10-modo-escuro.png) |
 
+| Validação no login (`DsTextField`) | Nome duplicado (`DsTextField`) | Série inválida (`DsTextField`) |
+|---|---|---|
+| ![Validação](docs/screenshots/01c-login-validacao.png) | ![Duplicado](docs/screenshots/11-novo-exercicio.png) | ![Série](docs/screenshots/05b-registrar-erro.png) |
+
 ## Como rodar
 
 1. **Suba o servidor mock** (já vem com 5 exercícios e 10 semanas de treinos):
@@ -45,7 +49,7 @@ por um servidor mock** (`tool/mock_server.dart`).
 3. Testes e análise:
 
    ```bash
-   flutter test     # 74 testes: modelos, ViewModels, login, widgets, servidor mock e app ↔ servidor
+   flutter test     # 73 testes: modelos, ViewModels, login, widgets, servidor mock e app ↔ servidor
    flutter analyze
    ```
 
@@ -83,7 +87,7 @@ O contrato da API (rotas, formatos, códigos de erro) está em [docs/api.md](doc
 ## Design system
 
 O visual vem do **[Design System Ponto](https://github.com/murillomagnnosr/projetomobileii)**
-(`design_system_ponto`), usado como dependência git no `pubspec.yaml` — o app não copia
+(`design_system_ponto` 1.1.0), usado como dependência git no `pubspec.yaml` — o app não copia
 nada dele; o `pubspec.lock` fixa o commit usado.
 
 ```yaml
@@ -101,11 +105,11 @@ design_system_ponto:
 | `DsStatusPill` | tendência de carga, totais, séries de cada treino, recorde, volume, data |
 | `DsButtonFactory` | `primary` (Entrar, Salvar treino, Adicionar exercício, Tentar de novo) e `ghost` (Adicionar série, faixa de erro) |
 | `DsSpacing`, `DsRadius`, `DsSizes`, `DsTypography` | espaçamentos, cantos, tamanhos de ícone e textos de todas as telas |
+| `DsTextField` | usuário/e-mail no login, nome no diálogo de exercício, repetições e carga de cada série (com `fieldKey`, `inputFormatters`, `suffix` "kg" e `onSubmitted`) |
+| `DsPasswordField` | senha no login (mostrar/ocultar é do próprio componente) |
 
-Os campos de texto usam o `TextField` do Flutter com o `inputDecorationTheme` do DS
-(e rótulo acima, como o `DsTextField`), porque o `DsTextField` ainda não tem ícone no fim
-(mostrar senha), envio pelo teclado, estado desabilitado nem filtro de dígitos, e com
-mensagem de erro ele comprime o campo para caber nos 56px fixos.
+Só o campo de observações (várias linhas) continua com o `TextField` do Flutter, estilizado
+pelo `inputDecorationTheme` do DS.
 
 ## Arquitetura MVVM
 

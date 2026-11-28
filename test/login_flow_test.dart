@@ -52,6 +52,7 @@ void main() {
       DsColors.dark.background,
     );
     expect(find.byType(DsButtonComponent), findsOneWidget);
+    expect(find.byType(DsPasswordField), findsOneWidget); // DsPasswordField usa um DsTextField por dentro: usuário + senha = 2.    expect(find.byType(DsTextField), findsNWidgets(2));    // Mostrar/ocultar senha vem do próprio componente do DS.    TextField senha() => tester.widget<TextField>(      find.byKey(const ValueKey('login-password')),    );    expect(senha().obscureText, isTrue);    await tester.tap(find.byTooltip('Mostrar senha'));    await tester.pump();    expect(senha().obscureText, isFalse);
 
     await tester.tap(find.text('Entrar'));
     await tester.pumpAndSettle();
