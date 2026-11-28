@@ -23,19 +23,30 @@ String describeError(Object error, String fallback) =>
     error is ApiException ? error.message : fallback;
 
 /// Cliente HTTP/JSON fino sobre `package:http`.
+///
+/// Se houver token ([tokenProvider]), envia `Authorization: Bearer <token>`.
+/// Quando uma requisição autenticada recebe 401, chama [onUnauthorized]
+/// (o app usa para voltar à tela de login).
 class ApiClient {
   ApiClient({
     required this.baseUrl,
     http.Client? client,
     this.timeout = const Duration(seconds: 10),
+    this.tokenProvider,
+    this.onUnauthorized,
   }) : _client = client ?? http.Client();
 
   final String baseUrl;
   final Duration timeout;
+  final String? Function()? tokenProvider;
+  final void Function()? onUnauthorized;
   final http.Client _client;
 
   Future<dynamic> get(String path, {Map<String, String>? query}) =>
       _send('GET', path, query: query);
+
+  Future<dynamic> post(String path, [Object? body]) =>
+      _send('POST', path, body: body);
 
   Future<dynamic> put(String path, Object body) =>
       _send('PUT', path, body: body);
@@ -54,6 +65,8 @@ class ApiClient {
     if (query != null) uri = uri.replace(queryParameters: query);
 
     final request = http.Request(method, uri);
+    final token = tokenProvider?.call();
+    if (token != null) request.headers['Authorization'] = 'Bearer $token';
     if (body != null) {
       request.headers['Content-Type'] = 'application/json; charset=utf-8';
       request.body = jsonEncode(body);
@@ -83,6 +96,7 @@ class ApiClient {
         );
       }
     }
+    if (response.statusCode == 401 && token != null) onUnauthorized?.call();
     throw ApiException(
       _errorMessage(text) ?? 'Erro ${response.statusCode} no servidor.',
       statusCode: response.statusCode,

@@ -20,7 +20,12 @@ void main() {
         ]),
       );
     }
-    await tester.pumpWidget(DiarioTreinosApp(repository: repository));
+    await tester.pumpWidget(
+      DiarioTreinosApp(
+        session: await newSession(),
+        workoutRepository: repository,
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Supino reto'), findsOneWidget);
@@ -47,7 +52,12 @@ void main() {
     useTallScreen(tester);
     final repository = newRepository()
       ..failWith = const ApiException('Sem conexão com o servidor.');
-    await tester.pumpWidget(DiarioTreinosApp(repository: repository));
+    await tester.pumpWidget(
+      DiarioTreinosApp(
+        session: await newSession(),
+        workoutRepository: repository,
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Não foi possível carregar'), findsOneWidget);
@@ -61,7 +71,12 @@ void main() {
 
   testWidgets('cadastra exercício e registra um treino', (tester) async {
     useTallScreen(tester);
-    await tester.pumpWidget(DiarioTreinosApp(repository: newRepository()));
+    await tester.pumpWidget(
+      DiarioTreinosApp(
+        session: await newSession(),
+        workoutRepository: newRepository(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Adicionar exercício'));

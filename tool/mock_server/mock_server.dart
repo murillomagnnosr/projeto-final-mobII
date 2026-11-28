@@ -1,8 +1,9 @@
 // Servidor mock da API do Diário de Treinos, como biblioteca: usado pelo
 // `tool/mock_server.dart` (linha de comando) e pelos testes.
 //
-// Usa só dart:io, sem dependências. Os dados ficam em memória e começam com
-// o seed de `seed.dart`. O contrato está documentado em docs/api.md.
+// Usa só dart:io, sem dependências. Os dados ficam em memória, separados por
+// usuário, e começam com o seed de `seed.dart`. Rotas de dados exigem o
+// token do login (`Authorization: Bearer <token>`). Contrato em docs/api.md.
 //
 // Exemplo em teste:
 //
@@ -38,8 +39,8 @@ const muscleGroups = {
 /// padrão aceita conexões de qualquer interface IPv4 (emulador, navegador,
 /// aparelho na rede). A latência de cada requisição é sorteada entre
 /// [minLatency] e [maxLatency]; `Duration.zero` nos dois a desliga.
-/// [seed] `false` começa sem dados. [clock] define "hoje" para o seed.
-/// [log] recebe uma linha por requisição.
+/// [seed] `false` começa sem exercícios/treinos (as contas continuam).
+/// [clock] define "hoje" para o seed. [log] recebe uma linha por requisição.
 Future<MockServer> startMockServer({
   int port = MockServer.defaultPort,
   Object? address,
@@ -67,6 +68,12 @@ Future<MockServer> startMockServer({
   )..reset(seed: seed);
 }
 
+/// Exercícios e treinos de um usuário.
+class _UserData {
+  final Map<String, Map<String, dynamic>> exercises = {};
+  final Map<String, Map<String, dynamic>> logs = {};
+}
+
 /// Um mock em execução, com os próprios dados em memória.
 class MockServer {
   MockServer._(
@@ -91,27 +98,33 @@ class MockServer {
   final Duration maxLatency;
   final DateTime Function() _clock;
   final void Function(String line)? _log;
-  final Random _random = Random();
+  final Random _random = Random.secure();
 
-  final Map<String, Map<String, dynamic>> _exercises = {};
-  final Map<String, Map<String, dynamic>> _logs = {};
+  final Map<String, _UserData> _data = {};
+
+  /// Token → id do usuário. Reiniciar o servidor invalida todos.
+  final Map<String, String> _tokens = {};
 
   int get port => _server.port;
   String get baseUrl => 'http://localhost:$port';
-  int get exerciseCount => _exercises.length;
-  int get logCount => _logs.length;
+  int get exerciseCount =>
+      _data.values.fold(0, (sum, d) => sum + d.exercises.length);
+  int get logCount => _data.values.fold(0, (sum, d) => sum + d.logs.length);
 
-  /// Volta ao seed inicial (ou esvazia, com [seed] `false`).
+  /// Volta ao seed inicial (ou esvazia, com [seed] `false`). Os tokens
+  /// emitidos continuam válidos.
   void reset({bool seed = true}) {
-    _exercises.clear();
-    _logs.clear();
-    if (!seed) return;
-    final data = buildSeed(_clock());
-    for (final e in data.exercises) {
-      _exercises[e['id'] as String] = e;
-    }
-    for (final l in data.logs) {
-      _logs[l['id'] as String] = l;
+    _data.clear();
+    final sample = buildSeed(_clock());
+    for (final user in seedUsers) {
+      final data = _data[user['id'] as String] = _UserData();
+      if (!seed || user['withSampleData'] != true) continue;
+      for (final e in sample.exercises) {
+        data.exercises[e['id'] as String] = Map.of(e);
+      }
+      for (final l in sample.logs) {
+        data.logs[l['id'] as String] = Map.of(l);
+      }
     }
   }
 
@@ -144,7 +157,7 @@ class MockServer {
     response.headers
       ..set('Access-Control-Allow-Origin', '*')
       ..set('Access-Control-Allow-Methods', 'GET, PUT, POST, DELETE, OPTIONS')
-      ..set('Access-Control-Allow-Headers', 'Content-Type');
+      ..set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
     if (request.method == 'OPTIONS') {
       response.statusCode = HttpStatus.noContent;
@@ -156,38 +169,11 @@ class MockServer {
 
     final path = request.uri.pathSegments.where((s) => s.isNotEmpty).toList();
     switch ((request.method, path)) {
+      // --- públicas ----------------------------------------------------------
       case ('GET', ['health']):
         return _send(response, 200, {'status': 'ok'});
-
-      case ('GET', ['exercises']):
-        return _send(response, 200, _sortedExercises());
-      case ('GET', ['exercises', final id]):
-        return _send(response, 200, _findExercise(id));
-      case ('PUT', ['exercises', final id]):
-        final body = await _readBody(request);
-        final created = !_exercises.containsKey(id);
-        _exercises[id] = _validateExercise(id, body);
-        return _send(response, created ? 201 : 200, _exercises[id]);
-      case ('DELETE', ['exercises', final id]):
-        _findExercise(id);
-        _exercises.remove(id);
-        _logs.removeWhere((_, log) => log['exerciseId'] == id);
-        return _sendEmpty(response);
-
-      case ('GET', ['logs']):
-        final exerciseId = request.uri.queryParameters['exerciseId'];
-        return _send(response, 200, _sortedLogs(exerciseId));
-      case ('PUT', ['logs', final id]):
-        final body = await _readBody(request);
-        final created = !_logs.containsKey(id);
-        _logs[id] = _validateLog(id, body);
-        return _send(response, created ? 201 : 200, _logs[id]);
-      case ('DELETE', ['logs', final id]):
-        if (_logs.remove(id) == null) {
-          throw const _ApiError(404, 'not_found', 'Treino não encontrado.');
-        }
-        return _sendEmpty(response);
-
+      case ('POST', ['auth', 'login']):
+        return _send(response, 200, _login(await _readBody(request)));
       case ('POST', ['dev', 'reset']):
         reset(seed: request.uri.queryParameters['empty'] != 'true');
         return _send(response, 200, {
@@ -195,9 +181,58 @@ class MockServer {
           'logs': logCount,
         });
 
+      // --- sessão ------------------------------------------------------------
+      case ('GET', ['auth', 'me']):
+        return _send(response, 200, _publicUser(_authenticate(request)));
+      case ('POST', ['auth', 'logout']):
+        _authenticate(request);
+        _tokens.remove(_bearer(request));
+        return _sendEmpty(response);
+
+      // --- dados do usuário logado ------------------------------------------
+      case ('GET', ['exercises']):
+        return _send(response, 200, _sortedExercises(_userData(request)));
+      case ('GET', ['exercises', final id]):
+        return _send(response, 200, _findExercise(_userData(request), id));
+      case ('PUT', ['exercises', final id]):
+        final data = _userData(request);
+        final body = await _readBody(request);
+        final created = !data.exercises.containsKey(id);
+        data.exercises[id] = _validateExercise(data, id, body);
+        return _send(response, created ? 201 : 200, data.exercises[id]);
+      case ('DELETE', ['exercises', final id]):
+        final data = _userData(request);
+        _findExercise(data, id);
+        data.exercises.remove(id);
+        data.logs.removeWhere((_, log) => log['exerciseId'] == id);
+        return _sendEmpty(response);
+
+      case ('GET', ['logs']):
+        final exerciseId = request.uri.queryParameters['exerciseId'];
+        return _send(
+          response,
+          200,
+          _sortedLogs(_userData(request), exerciseId),
+        );
+      case ('PUT', ['logs', final id]):
+        final data = _userData(request);
+        final body = await _readBody(request);
+        final created = !data.logs.containsKey(id);
+        data.logs[id] = _validateLog(data, id, body);
+        return _send(response, created ? 201 : 200, data.logs[id]);
+      case ('DELETE', ['logs', final id]):
+        if (_userData(request).logs.remove(id) == null) {
+          throw const _ApiError(404, 'not_found', 'Treino não encontrado.');
+        }
+        return _sendEmpty(response);
+
       case (
         _,
-        ['exercises', ...] || ['logs', ...] || ['health'] || ['dev', ...],
+        ['exercises', ...] ||
+            ['logs', ...] ||
+            ['health'] ||
+            ['auth', ...] ||
+            ['dev', ...],
       ):
         throw _ApiError(
           405,
@@ -214,29 +249,98 @@ class MockServer {
   }
 
   // ---------------------------------------------------------------------------
+  // Autenticação
+
+  Map<String, Object> _login(Map<String, dynamic> body) {
+    final email = body['email'];
+    final password = body['password'];
+    if (email is! String ||
+        email.trim().isEmpty ||
+        password is! String ||
+        password.isEmpty) {
+      throw const _ApiError(400, 'validation', 'Informe e-mail e senha.');
+    }
+    final matches = seedUsers.where(
+      (u) =>
+          (u['email'] as String).toLowerCase() == email.trim().toLowerCase() &&
+          u['password'] == password,
+    );
+    if (matches.isEmpty) {
+      throw const _ApiError(
+        401,
+        'invalid_credentials',
+        'E-mail ou senha incorretos.',
+      );
+    }
+    final token = _newToken();
+    _tokens[token] = matches.first['id'] as String;
+    return {'token': token, 'user': _publicUser(matches.first)};
+  }
+
+  /// Usuário dono do token da requisição; 401 se não houver token válido.
+  Map<String, Object> _authenticate(HttpRequest request) {
+    final userId = _tokens[_bearer(request)];
+    if (userId == null) {
+      throw const _ApiError(
+        401,
+        'unauthorized',
+        'Sessão inválida ou expirada. Entre novamente.',
+      );
+    }
+    return seedUsers.firstWhere((u) => u['id'] == userId);
+  }
+
+  _UserData _userData(HttpRequest request) =>
+      _data[_authenticate(request)['id']]!;
+
+  static String? _bearer(HttpRequest request) {
+    final header = request.headers.value(HttpHeaders.authorizationHeader);
+    if (header == null || !header.startsWith('Bearer ')) return null;
+    return header.substring('Bearer '.length).trim();
+  }
+
+  static Map<String, Object> _publicUser(Map<String, Object> user) => {
+    'id': user['id']!,
+    'name': user['name']!,
+    'email': user['email']!,
+  };
+
+  String _newToken() => List.generate(
+    32,
+    (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ).join();
+
+  // ---------------------------------------------------------------------------
   // Consultas
 
-  List<Map<String, dynamic>> _sortedExercises() => _exercises.values.toList()
-    ..sort(
-      (a, b) => (a['name'] as String).toLowerCase().compareTo(
-        (b['name'] as String).toLowerCase(),
-      ),
-    );
+  static List<Map<String, dynamic>> _sortedExercises(_UserData data) =>
+      data.exercises.values.toList()..sort(
+        (a, b) => (a['name'] as String).toLowerCase().compareTo(
+          (b['name'] as String).toLowerCase(),
+        ),
+      );
 
-  List<Map<String, dynamic>> _sortedLogs(String? exerciseId) =>
-      _logs.values
+  static List<Map<String, dynamic>> _sortedLogs(
+    _UserData data,
+    String? exerciseId,
+  ) =>
+      data.logs.values
           .where((l) => exerciseId == null || l['exerciseId'] == exerciseId)
           .toList()
         ..sort((a, b) => (a['date'] as String).compareTo(b['date'] as String));
 
-  Map<String, dynamic> _findExercise(String id) =>
-      _exercises[id] ??
+  static Map<String, dynamic> _findExercise(_UserData data, String id) =>
+      data.exercises[id] ??
       (throw const _ApiError(404, 'not_found', 'Exercício não encontrado.'));
 
   // ---------------------------------------------------------------------------
   // Validação
 
-  Map<String, dynamic> _validateExercise(String id, Map<String, dynamic> body) {
+  Map<String, dynamic> _validateExercise(
+    _UserData data,
+    String id,
+    Map<String, dynamic> body,
+  ) {
     final rawName = body['name'];
     if (rawName is! String || rawName.trim().isEmpty) {
       throw const _ApiError(400, 'validation', 'Informe o nome do exercício.');
@@ -249,7 +353,7 @@ class MockServer {
         'Use no máximo $maxNameLength caracteres.',
       );
     }
-    final duplicate = _exercises.values.any(
+    final duplicate = data.exercises.values.any(
       (e) =>
           e['id'] != id &&
           (e['name'] as String).toLowerCase() == name.toLowerCase(),
@@ -271,7 +375,7 @@ class MockServer {
     }
     final createdAt =
         _parseDate(body['createdAt']) ??
-        _parseDate(_exercises[id]?['createdAt']) ??
+        _parseDate(data.exercises[id]?['createdAt']) ??
         _clock();
     return {
       'id': id,
@@ -281,9 +385,13 @@ class MockServer {
     };
   }
 
-  Map<String, dynamic> _validateLog(String id, Map<String, dynamic> body) {
+  Map<String, dynamic> _validateLog(
+    _UserData data,
+    String id,
+    Map<String, dynamic> body,
+  ) {
     final exerciseId = body['exerciseId'];
-    if (exerciseId is! String || !_exercises.containsKey(exerciseId)) {
+    if (exerciseId is! String || !data.exercises.containsKey(exerciseId)) {
       throw const _ApiError(
         422,
         'unknown_exercise',

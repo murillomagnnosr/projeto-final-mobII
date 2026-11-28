@@ -7,9 +7,13 @@ por um servidor mock** (`tool/mock_server.dart`).
 
 ## Telas
 
-| Lista de exercícios | Evolução (carga máx.) | Evolução (volume) | Registrar treino | Servidor fora do ar |
+| Login | Senha errada | Lista (logada) | Menu da conta | Sessão expirada |
 |---|---|---|---|---|
-| ![Lista](docs/screenshots/02-lista.png) | ![Carga](docs/screenshots/03-detalhe-carga.png) | ![Volume](docs/screenshots/04-detalhe-volume.png) | ![Registrar](docs/screenshots/05-registrar-treino.png) | ![Sem servidor](docs/screenshots/06-sem-servidor.png) |
+| ![Login](docs/screenshots/01-login.png) | ![Erro](docs/screenshots/01b-login-erro.png) | ![Lista](docs/screenshots/02-lista.png) | ![Conta](docs/screenshots/07-menu-conta.png) | ![Expirada](docs/screenshots/09-sessao-expirada.png) |
+
+| Evolução (carga máx.) | Evolução (volume) | Registrar treino | Outra conta (vazia) | Servidor fora do ar |
+|---|---|---|---|---|
+| ![Carga](docs/screenshots/03-detalhe-carga.png) | ![Volume](docs/screenshots/04-detalhe-volume.png) | ![Registrar](docs/screenshots/05-registrar-treino.png) | ![Bruno](docs/screenshots/08-bruno-vazio.png) | ![Sem servidor](docs/screenshots/06-sem-servidor.png) |
 
 ## Como rodar
 
@@ -37,14 +41,28 @@ por um servidor mock** (`tool/mock_server.dart`).
 3. Testes e análise:
 
    ```bash
-   flutter test     # 45 testes: modelos, ViewModels, widgets, servidor mock e app ↔ servidor
+   flutter test     # 72 testes: modelos, ViewModels, login, widgets, servidor mock e app ↔ servidor
    flutter analyze
    ```
+
+**Contas de teste** (aparecem também na tela de login):
+
+| E-mail | Senha | Dados |
+|---|---|---|
+| `ana@treino.dev` | `123456` | 5 exercícios com 10 semanas de treinos |
+| `bruno@treino.dev` | `123456` | conta vazia |
 
 O contrato da API (rotas, formatos, códigos de erro) está em [docs/api.md](docs/api.md).
 
 ## Funcionalidades
 
+- **Login** com e-mail e senha validado pelo servidor (token Bearer):
+  - validação dos campos, mensagem do servidor para senha errada, mostrar/ocultar senha;
+  - a sessão fica salva no aparelho (`shared_preferences`): ao reabrir, o app vai direto para a lista;
+  - menu da conta (avatar com iniciais) com nome, e-mail e **Sair**;
+  - se o servidor recusar o token (ex.: foi reiniciado), o app fecha as telas abertas e volta ao
+    login com o aviso "Sua sessão expirou";
+  - cada conta tem os próprios exercícios e treinos.
 - Cadastro de exercícios com grupo muscular (criar, editar, excluir).
 - Registro de treinos por exercício: data, várias séries (repetições × carga) e observações.
   - Novo registro já vem preenchido com as séries do último treino.
@@ -74,20 +92,23 @@ View (Widgets) ──observa──▶ ViewModel (ChangeNotifier) ──usa──
 - **Repository** (`lib/data/repositories`): `WorkoutRepository` é o contrato; `RemoteWorkoutRepository` fala com a API pelo `ApiClient` (`lib/data/api`), que converte falhas em `ApiException` com mensagem pronta para o usuário.
 - **ViewModel** (`lib/ui/*/..._viewmodel.dart`): estende `BaseViewModel` (`ChangeNotifier` com `isLoading`/`error` e notificação segura após `dispose`). Toda regra de tela fica aqui: validação, filtros, pontos do gráfico, estatísticas e tratamento de erros. Não importa nada de `material.dart`.
 - **View** (`lib/ui/*/..._view.dart` + `widgets/`): só desenha o estado e repassa eventos ao ViewModel via `provider` (`context.watch` / `context.read`).
-- **Servidor mock** (`tool/mock_server/`): `mock_server.dart` (rotas, validação, CORS, latência simulada), `seed.dart` (dados de exemplo) e `cli.dart` (opções `--port`, `--empty`, `PORT`, `LATENCY_*`). Usa só `dart:io`.
+- **Autenticação** (`lib/data/auth`, `lib/ui/auth`): `AuthSession` (ChangeNotifier global) guarda usuário e token, usa o `AuthRepository` (`POST /auth/login`, `/auth/logout`) e o `SessionStorage` (`shared_preferences`). O `ApiClient` lê o token da sessão e chama `session.expire()` ao receber 401. O `AuthGate` observa a sessão e mostra a `LoginView` (com `LoginViewModel`) ou a lista; a lista é criada por usuário, então trocar de conta nunca mostra dados da anterior.
+- **Servidor mock** (`tool/mock_server/`): `mock_server.dart` (login/token, dados por usuário, rotas, validação, CORS, latência simulada), `seed.dart` (contas e dados de exemplo) e `cli.dart` (opções `--port`, `--empty`, `PORT`, `LATENCY_*`). Usa só `dart:io`.
 - Injeção de dependência: o repositório é fornecido na raiz (`Provider<WorkoutRepository>`) e cada tela cria seu ViewModel uma única vez com `ChangeNotifierProvider`. Nos testes, um `InMemoryWorkoutRepository` (em `test/fakes`) substitui o remoto; gerador de ids e relógio são injetáveis.
 
 ```
 lib/
-├── main.dart                     # ApiClient + RemoteWorkoutRepository
-├── app.dart                      # MaterialApp, tema, pt-BR, Provider raiz
+├── main.dart                     # ApiClient + AuthSession + RemoteWorkoutRepository
+├── app.dart                      # MaterialApp, tema, pt-BR, Providers raiz
 ├── core/                         # BaseViewModel, formatadores, validadores, tipos
 ├── data/
-│   ├── api/                      # ApiClient, ApiException, ApiConfig (URL base)
-│   ├── models/
+│   ├── api/                      # ApiClient (token Bearer), ApiException, ApiConfig (URL base)
+│   ├── auth/                     # AuthRepository, AuthSession, SessionStorage
+│   ├── models/                   # Exercise, TrainingLog, WorkoutSet, User...
 │   └── repositories/             # WorkoutRepository + RemoteWorkoutRepository
 └── ui/
-    ├── exercise_list/            # tela inicial
+    ├── auth/                     # AuthGate, LoginView + LoginViewModel, menu da conta
+    ├── exercise_list/            # lista de exercícios
     ├── exercise_detail/          # gráfico + histórico (widgets/progress_chart.dart)
     ├── training_log_form/        # registrar/editar séries e cargas
     └── shared/                   # tema, diálogos, estado vazio, faixa de erro
@@ -104,5 +125,6 @@ test/
 ## Pacotes
 
 `provider` (ligação View ↔ ViewModel), `fl_chart` (gráfico), `http` (cliente da API),
+`shared_preferences` (sessão salva),
 `intl` (formatação pt-BR), `uuid` (ids) e `flutter_localizations`. O servidor mock não
 tem dependências além do SDK do Dart.

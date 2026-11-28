@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../data/auth/auth_session.dart';
 import '../../data/models/exercise.dart';
 import '../../data/repositories/workout_repository.dart';
+import '../auth/account_menu.dart';
 import '../exercise_detail/exercise_detail_view.dart';
 import '../shared/empty_state.dart';
 import '../shared/error_banner.dart';
@@ -27,6 +29,7 @@ class ExerciseListView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Diário de Treinos'),
+        actions: const [AccountMenu(), SizedBox(width: 8)],
         bottom: loadingBar(vm.isLoading && vm.summaries.isNotEmpty),
       ),
       floatingActionButton: vm.summaries.isEmpty
@@ -83,7 +86,11 @@ class ExerciseListView extends StatelessWidget {
             ErrorBanner(message: vm.error!, onRetry: vm.load),
             const SizedBox(height: 12),
           ],
-          _OverviewCard(exercises: vm.summaries.length, logs: vm.totalLogs),
+          _OverviewCard(
+            firstName: context.watch<AuthSession>().user?.firstName,
+            exercises: vm.summaries.length,
+            logs: vm.totalLogs,
+          ),
           const SizedBox(height: 12),
           if (vm.availableGroups.length > 1) ...[
             SingleChildScrollView(
@@ -151,7 +158,13 @@ class ExerciseListView extends StatelessWidget {
 }
 
 class _OverviewCard extends StatelessWidget {
-  const _OverviewCard({required this.exercises, required this.logs});
+  const _OverviewCard({
+    required this.firstName,
+    required this.exercises,
+    required this.logs,
+  });
+
+  final String? firstName;
 
   final int exercises;
   final int logs;
@@ -177,7 +190,7 @@ class _OverviewCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Seu diário',
+                    firstName == null ? 'Seu diário' : 'Olá, $firstName!',
                     style: theme.textTheme.titleMedium?.copyWith(
                       color: scheme.onPrimaryContainer,
                     ),

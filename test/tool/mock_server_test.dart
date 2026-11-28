@@ -12,16 +12,8 @@ import '../../tool/mock_server/seed.dart';
 void main() {
   late MockServer server;
 
-  setUp(() async {
-    server = await startMockServer(
-      port: 0,
-      minLatency: Duration.zero,
-      maxLatency: Duration.zero,
-      clock: () => DateTime(2026, 11, 27),
-    );
-  });
-
-  tearDown(() => server.close());
+  /// Token enviado por [call]; o setUp entra como Ana (conta com o seed).
+  String? token;
 
   Uri url(String path) => Uri.parse('${server.baseUrl}$path');
 
@@ -31,6 +23,7 @@ void main() {
     Object? body,
   ]) async {
     final request = http.Request(method, url(path));
+    if (token != null) request.headers['Authorization'] = 'Bearer $token';
     if (body != null) request.body = jsonEncode(body);
     final response = await http.Response.fromStream(await request.send());
     final text = utf8.decode(response.bodyBytes);
@@ -38,6 +31,95 @@ void main() {
   }
 
   String errorCode(dynamic body) => (body as Map)['error']['code'] as String;
+
+  Future<String> login(String email) async {
+    final saved = token;
+    token = null;
+    final (status, body) = await call('POST', '/auth/login', {
+      'email': email,
+      'password': '123456',
+    });
+    token = saved;
+    expect(status, 200, reason: 'login de $email');
+    return body['token'] as String;
+  }
+
+  setUp(() async {
+    server = await startMockServer(
+      port: 0,
+      minLatency: Duration.zero,
+      maxLatency: Duration.zero,
+      clock: () => DateTime(2026, 11, 27),
+    );
+    token = null;
+    token = await login('ana@treino.dev');
+  });
+
+  tearDown(() => server.close());
+
+  group('autenticação', () {
+    test('login devolve token e usuário (sem senha)', () async {
+      token = null;
+      final (status, body) = await call('POST', '/auth/login', {
+        'email': ' ANA@treino.dev ',
+        'password': '123456',
+      });
+      expect(status, 200);
+      expect(body['token'], isA<String>());
+      expect(body['user'], {
+        'id': 'u-1',
+        'name': 'Ana Souza',
+        'email': 'ana@treino.dev',
+      });
+    });
+
+    test('credenciais erradas: 401; campos vazios: 400', () async {
+      token = null;
+      final (wrong, body) = await call('POST', '/auth/login', {
+        'email': 'ana@treino.dev',
+        'password': 'x',
+      });
+      expect(wrong, 401);
+      expect(errorCode(body), 'invalid_credentials');
+      final (empty, _) = await call('POST', '/auth/login', {'email': ''});
+      expect(empty, 400);
+    });
+
+    test('rotas de dados exigem token válido', () async {
+      token = null;
+      final (none, body) = await call('GET', '/exercises');
+      expect(none, 401);
+      expect(errorCode(body), 'unauthorized');
+      token = 'inventado';
+      expect((await call('GET', '/logs')).$1, 401);
+    });
+
+    test('GET /auth/me devolve o usuário do token', () async {
+      final (status, body) = await call('GET', '/auth/me');
+      expect(status, 200);
+      expect(body['email'], 'ana@treino.dev');
+    });
+
+    test('logout invalida o token', () async {
+      expect((await call('POST', '/auth/logout')).$1, 204);
+      expect((await call('GET', '/exercises')).$1, 401);
+    });
+
+    test('cada usuário só vê os próprios dados', () async {
+      token = await login('bruno@treino.dev');
+      final (_, empty) = await call('GET', '/exercises');
+      expect(empty, isEmpty);
+      await call('PUT', '/exercises/b1', {
+        'name': 'Supino reto', // mesmo nome da Ana: não conflita
+        'muscleGroup': 'peito',
+      });
+      expect((await call('GET', '/exercises')).$2, hasLength(1));
+
+      token = await login('ana@treino.dev');
+      expect((await call('GET', '/exercises')).$2, hasLength(5));
+      expect((await call('DELETE', '/exercises/b1')).$1, 404);
+    });
+  });
 
   test('começa com o seed: 5 exercícios em ordem alfabética', () async {
     final (status, body) = await call('GET', '/exercises');
@@ -97,7 +179,9 @@ void main() {
     });
     expect(group, 400);
 
-    final request = http.Request('PUT', url('/exercises/x'))..body = 'oops';
+    final request = http.Request('PUT', url('/exercises/x'))
+      ..headers['Authorization'] = 'Bearer $token'
+      ..body = 'oops';
     final response = await http.Response.fromStream(await request.send());
     expect(response.statusCode, 400);
   });
@@ -168,6 +252,10 @@ void main() {
     expect(response.statusCode, 204);
     expect(response.headers['access-control-allow-origin'], '*');
     expect(response.headers['access-control-allow-methods'], contains('PUT'));
+    expect(
+      response.headers['access-control-allow-headers'],
+      contains('Authorization'),
+    );
   });
 
   test('POST /dev/reset volta ao seed ou esvazia', () async {

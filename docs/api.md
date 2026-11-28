@@ -16,8 +16,25 @@ dart run tool/mock_server.dart --port 9000
 No emulador Android o computador é `http://10.0.2.2:8090` (já é o padrão do app).
 Para outro endereço: `flutter run --dart-define=API_BASE_URL=http://IP:PORTA`.
 
-Ao subir, o servidor já tem **5 exercícios com 10 semanas de treinos** (`tool/mock_server/seed.dart`).
-Reiniciar o servidor volta os dados ao seed.
+## Contas e autenticação
+
+| E-mail | Senha | Dados iniciais |
+|---|---|---|
+| `ana@treino.dev` | `123456` | 5 exercícios com 10 semanas de treinos (`tool/mock_server/seed.dart`) |
+| `bruno@treino.dev` | `123456` | vazia |
+
+Cada usuário só enxerga e altera os próprios exercícios e treinos. As rotas de dados exigem o
+cabeçalho `Authorization: Bearer <token>`, com o token devolvido pelo login; sem ele (ou com token
+inválido) a resposta é **401** `unauthorized`, e o app volta para a tela de login.
+
+Os tokens ficam só na memória do servidor: **reiniciar o servidor invalida todas as sessões** e volta
+os dados ao seed.
+
+| Método | Rota | Corpo | Resposta |
+|---|---|---|---|
+| POST | `/auth/login` | `{"email", "password"}` | `{"token", "user": {"id","name","email"}}` · 400 campos vazios · 401 `invalid_credentials` |
+| GET | `/auth/me` | — | usuário do token · 401 |
+| POST | `/auth/logout` | — | 204 (token deixa de valer) · 401 |
 
 ## Recursos
 
@@ -41,9 +58,10 @@ Reiniciar o servidor volta os dados ao seed.
 }
 ```
 
-## Rotas
+## Rotas de dados (com token)
 
 Os ids são gerados pelo app (UUID) e enviados na URL: `PUT` cria (**201**) ou atualiza (**200**).
+`/health` e `/dev/reset` não exigem token.
 
 | Método | Rota | Resposta |
 |---|---|---|
@@ -55,7 +73,7 @@ Os ids são gerados pelo app (UUID) e enviados na URL: `PUT` cria (**201**) ou a
 | GET | `/logs?exerciseId={id}` | treinos ordenados por data (sem filtro: todos) |
 | PUT | `/logs/{id}` | 201/200 · 400 validação · 422 exercício inexistente |
 | DELETE | `/logs/{id}` | 204 · 404 |
-| POST | `/dev/reset` | volta ao seed (`?empty=true` esvazia) |
+| POST | `/dev/reset` | volta ao seed (`?empty=true` esvazia); mantém os tokens |
 
 Validação (400): nome de 1 a 40 caracteres; grupo muscular da lista acima; 1 a 20 séries;
 repetições de 1 a 999; carga de 0 a 1000 kg; observações até 200 caracteres; data ISO-8601.
@@ -68,7 +86,9 @@ Toda resposta de erro tem o formato:
 { "error": { "code": "duplicate_name", "message": "Já existe um exercício com esse nome." } }
 ```
 
-Códigos: `validation`, `invalid_json`, `duplicate_name`, `unknown_exercise`, `not_found`,
-`method_not_allowed` (405), `internal` (500). O app mostra o `message` direto para o usuário.
+Códigos: `validation`, `invalid_json`, `invalid_credentials` (401), `unauthorized` (401),
+`duplicate_name`, `unknown_exercise`, `not_found`, `method_not_allowed` (405), `internal` (500).
+O app mostra o `message` direto para o usuário.
 
-CORS liberado (`Access-Control-Allow-Origin: *`) para rodar o app no Chrome.
+CORS liberado (`Access-Control-Allow-Origin: *`, cabeçalhos `Content-Type` e `Authorization`) para
+rodar o app no Chrome.
