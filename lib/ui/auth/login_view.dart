@@ -1,3 +1,4 @@
+import 'package:design_system_ponto/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -17,14 +18,18 @@ class LoginView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<LoginViewModel>();
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final c = context.ds;
 
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+            padding: const EdgeInsets.fromLTRB(
+              DsSpacing.lg,
+              DsSpacing.xl,
+              DsSpacing.lg,
+              DsSpacing.lg,
+            ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
@@ -35,50 +40,49 @@ class LoginView extends StatelessWidget {
                       width: 88,
                       height: 88,
                       decoration: BoxDecoration(
-                        color: scheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(28),
+                        color: c.accentSoft,
+                        borderRadius: BorderRadius.circular(DsRadius.lg),
                       ),
                       child: Icon(
                         Icons.fitness_center,
                         size: 44,
-                        color: scheme.onPrimaryContainer,
+                        color: c.accent,
                       ),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: DsSpacing.lg),
                   Text(
                     'Diário de Treinos',
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: DsTypography.display.copyWith(color: c.textPrimary),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: DsSpacing.xs),
                   Text(
                     'Entre para registrar seus treinos e acompanhar sua evolução.',
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                    style: DsTypography.body.copyWith(color: c.textSecondary),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: DsSpacing.xl),
                   if (vm.info != null)
                     _MessageBox(
                       icon: Icons.info_outline,
                       message: vm.info!,
-                      background: scheme.secondaryContainer,
-                      foreground: scheme.onSecondaryContainer,
+                      tone: c.accent,
                     ),
                   if (vm.error != null)
                     _MessageBox(
                       icon: Icons.error_outline,
                       message: vm.error!,
-                      background: scheme.errorContainer,
-                      foreground: scheme.onErrorContainer,
+                      tone: c.danger,
                     ),
+                  // Campos nativos com o tema do DS (o DsTextField não tem
+                  // ícone de sufixo, envio pelo teclado nem estado desabilitado);
+                  // o rótulo acima do campo segue o padrão visual do DsTextField.
                   AutofillGroup(
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        const _FieldLabel('Usuário ou e-mail'),
                         TextField(
                           key: const ValueKey('login-user'),
                           enabled: !vm.isLoading,
@@ -91,23 +95,36 @@ class LoginView extends StatelessWidget {
                             AutofillHints.username,
                             AutofillHints.email,
                           ],
+                          style: DsTypography.body.copyWith(
+                            color: c.textPrimary,
+                          ),
                           decoration: InputDecoration(
-                            labelText: 'Usuário ou e-mail',
-                            prefixIcon: const Icon(Icons.person_outline),
+                            hintText: 'Ex.: murillo',
+                            prefixIcon: const Icon(
+                              Icons.person_outline,
+                              size: DsSizes.iconMd,
+                            ),
                             errorText: vm.loginError,
                           ),
                           onChanged: vm.setLogin,
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: DsSpacing.md),
+                        const _FieldLabel('Senha'),
                         TextField(
                           key: const ValueKey('login-password'),
                           enabled: !vm.isLoading,
                           obscureText: !vm.passwordVisible,
                           textInputAction: TextInputAction.done,
                           autofillHints: const [AutofillHints.password],
+                          style: DsTypography.body.copyWith(
+                            color: c.textPrimary,
+                          ),
                           decoration: InputDecoration(
-                            labelText: 'Senha',
-                            prefixIcon: const Icon(Icons.lock_outline),
+                            hintText: 'Sua senha',
+                            prefixIcon: const Icon(
+                              Icons.lock_outline,
+                              size: DsSizes.iconMd,
+                            ),
                             errorText: vm.passwordError,
                             suffixIcon: IconButton(
                               tooltip: vm.passwordVisible
@@ -118,6 +135,7 @@ class LoginView extends StatelessWidget {
                                 vm.passwordVisible
                                     ? Icons.visibility_off_outlined
                                     : Icons.visibility_outlined,
+                                size: DsSizes.iconMd,
                               ),
                             ),
                           ),
@@ -127,20 +145,14 @@ class LoginView extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: vm.isLoading ? null : () => _submit(context, vm),
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                    ),
-                    child: vm.isLoading
-                        ? const SizedBox.square(
-                            dimension: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2.5),
-                          )
-                        : const Text('Entrar'),
+                  const SizedBox(height: DsSpacing.lg),
+                  DsButtonFactory.primary(
+                    label: 'Entrar',
+                    icon: Icons.login,
+                    isLoading: vm.isLoading,
+                    onPressed: () => _submit(context, vm),
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: DsSpacing.xl),
                   const _DemoAccounts(),
                 ],
               ),
@@ -157,34 +169,55 @@ class LoginView extends StatelessWidget {
   }
 }
 
+/// Rótulo acima do campo, no estilo do `DsTextField`.
+class _FieldLabel extends StatelessWidget {
+  const _FieldLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: DsSpacing.xs),
+    child: Text(
+      text,
+      style: DsTypography.label.copyWith(color: context.ds.textPrimary),
+    ),
+  );
+}
+
+/// Aviso (sessão expirada) ou erro, na cor do papel semântico [tone].
 class _MessageBox extends StatelessWidget {
   const _MessageBox({
     required this.icon,
     required this.message,
-    required this.background,
-    required this.foreground,
+    required this.tone,
   });
 
   final IconData icon;
   final String message;
-  final Color background;
-  final Color foreground;
+  final Color tone;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: DsSpacing.md),
+      padding: const EdgeInsets.all(DsSpacing.sm),
       decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(12),
+        color: tone.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(DsRadius.md),
+        border: Border.all(color: tone.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [
-          Icon(icon, color: foreground),
-          const SizedBox(width: 12),
+          Icon(icon, color: tone, size: DsSizes.iconMd),
+          const SizedBox(width: DsSpacing.sm),
           Expanded(
-            child: Text(message, style: TextStyle(color: foreground)),
+            child: Text(
+              message,
+              style: DsTypography.bodySmall.copyWith(
+                color: context.ds.textPrimary,
+              ),
+            ),
           ),
         ],
       ),
@@ -198,40 +231,26 @@ class _DemoAccounts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  Icons.science_outlined,
-                  size: 18,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Contas de teste do servidor mock',
-                    style: theme.textTheme.labelLarge,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            SelectableText(
-              'murillo · 123456 (com histórico)\n'
-              'admin · 123456 (sem dados)',
-              style: muted,
-            ),
-          ],
-        ),
+    final c = context.ds;
+    return DsCard(
+      leading: Icon(Icons.science_outlined, color: c.accent),
+      title: 'Contas de teste do servidor mock',
+      subtitle: 'Senha 123456 nas duas',
+      child: Wrap(
+        spacing: DsSpacing.xs,
+        runSpacing: DsSpacing.xs,
+        children: [
+          DsStatusPill(
+            label: 'murillo · com histórico',
+            tone: c.accent,
+            icon: Icons.person,
+          ),
+          DsStatusPill(
+            label: 'admin · sem dados',
+            tone: c.highlight,
+            icon: Icons.admin_panel_settings_outlined,
+          ),
+        ],
       ),
     );
   }

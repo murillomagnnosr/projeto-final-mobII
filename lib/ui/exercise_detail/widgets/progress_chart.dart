@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:design_system_ponto/design_system.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
@@ -15,16 +16,13 @@ class ProgressChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final c = context.ds;
 
     if (points.isEmpty) {
       return Center(
         child: Text(
           'Registre treinos para ver o gráfico de evolução.',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
+          style: DsTypography.bodySmall.copyWith(color: c.textSecondary),
           textAlign: TextAlign.center,
         ),
       );
@@ -37,9 +35,7 @@ class ProgressChart extends StatelessWidget {
     if (padding == 0) padding = math.max(1, maxValue * 0.1);
     final labelEvery = math.max(1, (points.length / 5).ceil());
     final single = points.length == 1;
-    final axisStyle = theme.textTheme.labelSmall?.copyWith(
-      color: scheme.onSurfaceVariant,
-    );
+    final axisStyle = DsTypography.caption.copyWith(color: c.textSecondary);
 
     return LineChart(
       duration: const Duration(milliseconds: 300),
@@ -52,7 +48,7 @@ class ProgressChart extends StatelessWidget {
         gridData: FlGridData(
           drawVerticalLine: false,
           getDrawingHorizontalLine: (_) =>
-              FlLine(color: scheme.outlineVariant, strokeWidth: 1),
+              FlLine(color: c.border, strokeWidth: 1),
         ),
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(),
@@ -100,7 +96,7 @@ class ProgressChart extends StatelessWidget {
         ),
         lineTouchData: LineTouchData(
           touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => scheme.inverseSurface,
+            getTooltipColor: (_) => c.textPrimary,
             fitInsideHorizontally: true,
             fitInsideVertically: true,
             getTooltipItems: (spots) => [
@@ -108,10 +104,7 @@ class ProgressChart extends StatelessWidget {
                 LineTooltipItem(
                   '${formatDate(points[spot.x.toInt()].date)}\n'
                   '${formatMetric(spot.y, metric)}',
-                  TextStyle(
-                    color: scheme.onInverseSurface,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  TextStyle(color: c.surface, fontWeight: FontWeight.w600),
                 ),
             ],
           ),
@@ -124,14 +117,14 @@ class ProgressChart extends StatelessWidget {
             ],
             isCurved: true,
             preventCurveOverShooting: true,
-            color: scheme.primary,
+            color: c.accent,
             barWidth: 3,
             dotData: FlDotData(
               getDotPainter: (spot, percent, bar, index) => FlDotCirclePainter(
                 radius: 4,
-                color: scheme.primary,
+                color: c.accent,
                 strokeWidth: 2,
-                strokeColor: scheme.surface,
+                strokeColor: c.surface,
               ),
             ),
             belowBarData: BarAreaData(
@@ -140,8 +133,8 @@ class ProgressChart extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  scheme.primary.withValues(alpha: 0.30),
-                  scheme.primary.withValues(alpha: 0.0),
+                  c.accent.withValues(alpha: 0.30),
+                  c.accent.withValues(alpha: 0.0),
                 ],
               ),
             ),

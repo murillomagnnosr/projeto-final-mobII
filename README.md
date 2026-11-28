@@ -15,6 +15,10 @@ por um servidor mock** (`tool/mock_server.dart`).
 |---|---|---|---|---|
 | ![Carga](docs/screenshots/03-detalhe-carga.png) | ![Volume](docs/screenshots/04-detalhe-volume.png) | ![Registrar](docs/screenshots/05-registrar-treino.png) | ![Admin](docs/screenshots/08-admin-vazio.png) | ![Sem servidor](docs/screenshots/06-sem-servidor.png) |
 
+| Modo escuro (DS) |
+|---|
+| ![Escuro](docs/screenshots/10-modo-escuro.png) |
+
 ## Como rodar
 
 1. **Suba o servidor mock** (já vem com 5 exercícios e 10 semanas de treinos):
@@ -74,7 +78,34 @@ O contrato da API (rotas, formatos, códigos de erro) está em [docs/api.md](doc
 - Lista inicial com resumo, filtro por grupo muscular e tendência da carga (↑/↓) em relação ao treino anterior.
 - Tudo é lido e gravado no servidor; erros da API (sem conexão, nome duplicado, validação)
   aparecem como mensagem na tela, com opção de tentar de novo.
-- Tema claro/escuro (Material 3) e textos em pt-BR.
+- Visual do **Design System Ponto** (tema claro/escuro segue o sistema) e textos em pt-BR.
+
+## Design system
+
+O visual vem do **[Design System Ponto](https://github.com/murillomagnnosr/projetomobileii)**
+(`design_system_ponto`), usado como dependência git no `pubspec.yaml` — o app não copia
+nada dele; o `pubspec.lock` fixa o commit usado.
+
+```yaml
+design_system_ponto:
+  git:
+    url: https://github.com/murillomagnnosr/projetomobileii.git
+    ref: main
+```
+
+| Do DS | Onde aparece no app |
+|---|---|
+| `DsTheme.light()` / `DsTheme.dark()` | `app.dart` — tema do `MaterialApp` (claro/escuro conforme o sistema); só o botão flutuante foi acrescentado, com o acento do DS |
+| `context.ds` (papéis semânticos) | todas as cores: `accent`, `highlight`, `success`, `danger`, `textSecondary`... — o gráfico também |
+| `DsCard` | cartões de exercício, resumo da lista, estatísticas, gráfico, histórico, data do treino, contas de teste |
+| `DsStatusPill` | tendência de carga, totais, séries de cada treino, recorde, volume, data |
+| `DsButtonFactory` | `primary` (Entrar, Salvar treino, Adicionar exercício, Tentar de novo) e `ghost` (Adicionar série, faixa de erro) |
+| `DsSpacing`, `DsRadius`, `DsSizes`, `DsTypography` | espaçamentos, cantos, tamanhos de ícone e textos de todas as telas |
+
+Os campos de texto usam o `TextField` do Flutter com o `inputDecorationTheme` do DS
+(e rótulo acima, como o `DsTextField`), porque o `DsTextField` ainda não tem ícone no fim
+(mostrar senha), envio pelo teclado, estado desabilitado nem filtro de dígitos, e com
+mensagem de erro ele comprime o campo para caber nos 56px fixos.
 
 ## Arquitetura MVVM
 
@@ -124,7 +155,7 @@ test/
 
 ## Pacotes
 
-`provider` (ligação View ↔ ViewModel), `fl_chart` (gráfico), `http` (cliente da API),
+`design_system_ponto` (visual), `provider` (ligação View ↔ ViewModel), `fl_chart` (gráfico), `http` (cliente da API),
 `shared_preferences` (sessão salva),
 `intl` (formatação pt-BR), `uuid` (ids) e `flutter_localizations`. O servidor mock não
 tem dependências além do SDK do Dart.

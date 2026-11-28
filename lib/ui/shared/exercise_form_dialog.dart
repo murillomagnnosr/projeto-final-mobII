@@ -1,3 +1,4 @@
+import 'package:design_system_ponto/design_system.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/validators.dart';
@@ -102,7 +103,7 @@ class _ExerciseFormDialogState extends State<_ExerciseFormDialog> {
             const SizedBox(height: 8),
             Text(
               'Grupo muscular',
-              style: Theme.of(context).textTheme.labelLarge,
+              style: DsTypography.label.copyWith(color: context.ds.textPrimary),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -153,8 +154,8 @@ Future<bool> showConfirmDialog(
         ),
         FilledButton(
           style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.error,
-            foregroundColor: Theme.of(context).colorScheme.onError,
+            backgroundColor: context.ds.danger,
+            foregroundColor: DsColors.white,
           ),
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(confirmLabel),

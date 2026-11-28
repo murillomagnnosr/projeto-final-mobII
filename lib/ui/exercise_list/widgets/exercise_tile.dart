@@ -1,10 +1,11 @@
+import 'package:design_system_ponto/design_system.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/formatters.dart';
-import '../../shared/app_theme.dart';
 import '../exercise_list_viewmodel.dart';
 
-/// Item da lista de exercícios: nome, grupo, último treino e tendência.
+/// Item da lista de exercícios (`DsCard`): nome, grupo, último treino e
+/// tendência da carga (`DsStatusPill`).
 class ExerciseTile extends StatelessWidget {
   const ExerciseTile({
     super.key,
@@ -19,50 +20,65 @@ class ExerciseTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final c = context.ds;
     final exercise = summary.exercise;
     final last = summary.lastLog;
-    final sessions = summary.logCount == 1
-        ? '1 treino'
-        : '${summary.logCount} treinos';
-    final subtitle = last == null
-        ? '${exercise.muscleGroup.label} · nenhum treino ainda'
-        : '${exercise.muscleGroup.label} · $sessions\n'
-              'Último: ${formatKg(last.maxWeight)} em ${formatShortDate(last.date)}';
+    final sessions = switch (summary.logCount) {
+      0 => 'nenhum treino ainda',
+      1 => '1 treino',
+      final n => '$n treinos',
+    };
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        contentPadding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-        isThreeLine: last != null,
-        leading: CircleAvatar(
-          backgroundColor: theme.colorScheme.primaryContainer,
-          foregroundColor: theme.colorScheme.onPrimaryContainer,
-          child: Text(exercise.name.characters.first.toUpperCase()),
+    return DsCard(
+      onTap: onTap,
+      leading: CircleAvatar(
+        radius: 20,
+        backgroundColor: c.accentSoft,
+        foregroundColor: c.accent,
+        child: Text(
+          exercise.name.characters.first.toUpperCase(),
+          style: DsTypography.subtitle.copyWith(color: c.accent),
         ),
-        title: Text(exercise.name, style: theme.textTheme.titleMedium),
-        subtitle: Text(subtitle),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _TrendBadge(change: summary.lastChange),
-            PopupMenuButton<String>(
+      ),
+      title: exercise.name,
+      subtitle: '${exercise.muscleGroup.label} · $sessions',
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              last == null
+                  ? 'Toque para registrar o primeiro treino.'
+                  : 'Último: ${formatKg(last.maxWeight)} '
+                        'em ${formatShortDate(last.date)}',
+              style: DsTypography.bodySmall.copyWith(color: c.textSecondary),
+            ),
+          ),
+          _TrendPill(change: summary.lastChange),
+          SizedBox(
+            width: DsSizes.minTouchTarget,
+            height: DsSizes.minTouchTarget,
+            child: PopupMenuButton<String>(
               tooltip: 'Mais opções',
+              padding: EdgeInsets.zero,
+              icon: Icon(
+                Icons.more_vert,
+                size: DsSizes.iconMd,
+                color: c.textSecondary,
+              ),
               onSelected: (_) => onDelete(),
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'delete', child: Text('Excluir')),
               ],
             ),
-          ],
-        ),
-        onTap: onTap,
+          ),
+        ],
       ),
     );
   }
 }
 
-class _TrendBadge extends StatelessWidget {
-  const _TrendBadge({required this.change});
+class _TrendPill extends StatelessWidget {
+  const _TrendPill({required this.change});
 
   final double? change;
 
@@ -70,36 +86,15 @@ class _TrendBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final value = change;
     if (value == null) return const SizedBox.shrink();
-    final (icon, color, text) = switch (value) {
-      > 0 => (
-        Icons.trending_up,
-        TrendColors.up(context),
-        '+${formatNumber(value)}',
-      ),
-      < 0 => (
-        Icons.trending_down,
-        TrendColors.down(context),
-        formatNumber(value),
-      ),
-      _ => (
-        Icons.trending_flat,
-        Theme.of(context).colorScheme.onSurfaceVariant,
-        '=',
-      ),
+    final c = context.ds;
+    final (icon, tone, text) = switch (value) {
+      > 0 => (Icons.trending_up, c.success, '+${formatKg(value)}'),
+      < 0 => (Icons.trending_down, c.danger, formatKg(value)),
+      _ => (Icons.trending_flat, c.textSecondary, 'Igual'),
     };
     return Tooltip(
       message: 'Variação de carga em relação ao treino anterior',
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: 20),
-          Text(
-            text,
-            style: Theme.of(context).textTheme.labelSmall
-                ?.copyWith(color: color, fontWeight: FontWeight.bold),
-          ),
-        ],
-      ),
+      child: DsStatusPill(label: text, tone: tone, icon: icon),
     );
   }
 }

@@ -1,7 +1,8 @@
+import 'package:design_system_ponto/design_system.dart';
 import 'package:flutter/material.dart';
 
 /// Faixa de erro exibida acima de um conteúdo que já está na tela
-/// (ex.: falha ao recarregar do servidor).
+/// (ex.: falha ao recarregar do servidor). Usa o papel `danger` do DS.
 class ErrorBanner extends StatelessWidget {
   const ErrorBanner({super.key, required this.message, required this.onRetry});
 
@@ -10,24 +11,31 @@ class ErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      color: scheme.errorContainer,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-        child: Row(
-          children: [
-            Icon(Icons.cloud_off, color: scheme.onErrorContainer),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                message,
-                style: TextStyle(color: scheme.onErrorContainer),
-              ),
+    final c = context.ds;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        DsSpacing.md,
+        DsSpacing.xs,
+        DsSpacing.xs,
+        DsSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: c.danger.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(DsRadius.md),
+        border: Border.all(color: c.danger.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.cloud_off, color: c.danger, size: DsSizes.iconMd),
+          const SizedBox(width: DsSpacing.sm),
+          Expanded(
+            child: Text(
+              message,
+              style: DsTypography.bodySmall.copyWith(color: c.textPrimary),
             ),
-            TextButton(onPressed: onRetry, child: const Text('Tentar de novo')),
-          ],
-        ),
+          ),
+          DsButtonFactory.ghost(label: 'Tentar de novo', onPressed: onRetry),
+        ],
       ),
     );
   }

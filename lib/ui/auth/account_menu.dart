@@ -1,3 +1,4 @@
+import 'package:design_system_ponto/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -12,14 +13,14 @@ class AccountMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = context.watch<AuthSession>().user;
     if (user == null) return const SizedBox.shrink();
-    final scheme = Theme.of(context).colorScheme;
+    final c = context.ds;
     return PopupMenuButton<String>(
       tooltip: 'Conta',
       onSelected: (_) => _logout(context),
       icon: CircleAvatar(
         radius: 16,
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
+        backgroundColor: c.accent,
+        foregroundColor: c.textOnAccent,
         child: Text(
           user.initials,
           style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),

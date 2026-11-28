@@ -1,6 +1,7 @@
+import 'package:design_system_ponto/design_system.dart';
 import 'package:flutter/material.dart';
 
-/// Mensagem centralizada para listas vazias ou erros.
+/// Mensagem centralizada para listas vazias ou erros (tokens do DS Ponto).
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -17,33 +18,39 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final c = context.ds;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(DsSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 72, color: theme.colorScheme.primary),
-            const SizedBox(height: 16),
+            Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                color: c.accentSoft,
+                borderRadius: BorderRadius.circular(DsRadius.lg),
+              ),
+              child: Icon(icon, size: 48, color: c.accent),
+            ),
+            const SizedBox(height: DsSpacing.lg),
             Text(
               title,
-              style: theme.textTheme.titleLarge,
+              style: DsTypography.title.copyWith(color: c.textPrimary),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: DsSpacing.xs),
             Text(
               message,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              style: DsTypography.body.copyWith(color: c.textSecondary),
               textAlign: TextAlign.center,
             ),
             if (actions.isNotEmpty) ...[
-              const SizedBox(height: 24),
+              const SizedBox(height: DsSpacing.lg),
               Wrap(
-                spacing: 12,
-                runSpacing: 12,
+                spacing: DsSpacing.sm,
+                runSpacing: DsSpacing.sm,
                 alignment: WrapAlignment.center,
                 children: actions,
               ),

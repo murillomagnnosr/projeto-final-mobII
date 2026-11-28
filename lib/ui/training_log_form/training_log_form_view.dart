@@ -1,3 +1,4 @@
+import 'package:design_system_ponto/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -34,7 +35,7 @@ class TrainingLogFormView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<TrainingLogFormViewModel>();
-    final theme = Theme.of(context);
+    final c = context.ds;
     final sets = vm.sets;
 
     return Scaffold(
@@ -42,54 +43,65 @@ class TrainingLogFormView extends StatelessWidget {
         title: Text(vm.isEditing ? 'Editar treino' : 'Registrar treino'),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(DsSpacing.screenGutter),
         children: [
-          Text(exerciseName, style: theme.textTheme.headlineSmall),
-          const SizedBox(height: 16),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.calendar_today),
-              title: const Text('Data do treino'),
-              subtitle: Text(formatDate(vm.date)),
-              trailing: const Icon(Icons.edit_calendar),
-              onTap: () => _pickDate(context, vm),
+          Text(
+            exerciseName,
+            style: DsTypography.headline.copyWith(color: c.textPrimary),
+          ),
+          const SizedBox(height: DsSpacing.md),
+          DsCard(
+            onTap: () => _pickDate(context, vm),
+            leading: Icon(Icons.calendar_today, color: c.accent),
+            title: 'Data do treino',
+            subtitle: 'Toque para alterar',
+            child: Row(
+              children: [
+                DsStatusPill(
+                  label: formatDate(vm.date),
+                  tone: c.accent,
+                  icon: Icons.event,
+                ),
+                const Spacer(),
+                Icon(Icons.edit_calendar, color: c.textSecondary),
+              ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: DsSpacing.lg),
           Row(
             children: [
-              Text('Séries', style: theme.textTheme.titleMedium),
-              const Spacer(),
               Text(
-                'Volume: ${formatKg(vm.previewVolume)}',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: theme.colorScheme.primary,
-                ),
+                'Séries',
+                style: DsTypography.title.copyWith(color: c.textPrimary),
+              ),
+              const Spacer(),
+              DsStatusPill(
+                label: 'Volume: ${formatKg(vm.previewVolume)}',
+                tone: c.highlight,
+                icon: Icons.fitness_center,
               ),
             ],
           ),
           if (vm.prefilledFromLastLog)
             Padding(
-              padding: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.only(top: DsSpacing.xxs),
               child: Text(
                 'Preenchido com o último treino. Ajuste as cargas e repetições.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+                style: DsTypography.bodySmall.copyWith(color: c.textSecondary),
               ),
             ),
-          const SizedBox(height: 12),
+          const SizedBox(height: DsSpacing.sm),
           for (var i = 0; i < sets.length; i++)
             _SetRow(key: ValueKey(sets[i].key), index: i, draft: sets[i]),
           Align(
             alignment: Alignment.centerLeft,
-            child: TextButton.icon(
+            child: DsButtonFactory.ghost(
+              label: 'Adicionar série',
+              icon: Icons.add,
               onPressed: vm.canAddSet ? vm.addSet : null,
-              icon: const Icon(Icons.add),
-              label: const Text('Adicionar série'),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: DsSpacing.sm),
           TextFormField(
             initialValue: vm.notes,
             onChanged: vm.setNotes,
@@ -103,24 +115,28 @@ class TrainingLogFormView extends StatelessWidget {
           ),
           if (vm.error != null)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                vm.error!,
-                style: TextStyle(color: theme.colorScheme.error),
+              padding: const EdgeInsets.only(top: DsSpacing.xs),
+              child: DsStatusPill(
+                label: vm.error!,
+                tone: c.danger,
+                icon: Icons.error_outline,
               ),
             ),
         ],
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: FilledButton.icon(
-            onPressed: vm.isLoading ? null : () => _save(context, vm),
-            icon: const Icon(Icons.check),
-            label: const Text('Salvar treino'),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-            ),
+          padding: const EdgeInsets.fromLTRB(
+            DsSpacing.screenGutter,
+            DsSpacing.xs,
+            DsSpacing.screenGutter,
+            DsSpacing.md,
+          ),
+          child: DsButtonFactory.primary(
+            label: 'Salvar treino',
+            icon: Icons.check,
+            isLoading: vm.isLoading,
+            onPressed: () => _save(context, vm),
           ),
         ),
       ),
@@ -156,22 +172,22 @@ class _SetRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final vm = context.read<TrainingLogFormViewModel>();
     final watching = context.watch<TrainingLogFormViewModel>();
-    final scheme = Theme.of(context).colorScheme;
+    final c = context.ds;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: DsSpacing.sm),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(top: 4),
+            padding: const EdgeInsets.only(top: DsSpacing.sm),
             child: CircleAvatar(
               radius: 16,
-              backgroundColor: scheme.secondaryContainer,
-              foregroundColor: scheme.onSecondaryContainer,
+              backgroundColor: c.accentSoft,
+              foregroundColor: c.accent,
               child: Text('${index + 1}'),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: DsSpacing.sm),
           Expanded(
             child: TextFormField(
               key: ValueKey('reps-${draft.key}'),
@@ -187,7 +203,7 @@ class _SetRow extends StatelessWidget {
             ),
           ),
           const Padding(
-            padding: EdgeInsets.fromLTRB(8, 10, 8, 0),
+            padding: EdgeInsets.fromLTRB(DsSpacing.xs, 18, DsSpacing.xs, 0),
             child: Text('×'),
           ),
           Expanded(

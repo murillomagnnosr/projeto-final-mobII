@@ -1,3 +1,4 @@
+import 'package:design_system_ponto/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
@@ -5,9 +6,10 @@ import 'package:provider/provider.dart';
 import 'data/auth/auth_session.dart';
 import 'data/repositories/workout_repository.dart';
 import 'ui/auth/auth_gate.dart';
-import 'ui/shared/app_theme.dart';
 
 /// Raiz do app: injeta sessão e repositório e configura tema e idioma.
+/// O visual vem do Design System Ponto (`DsTheme`), dependência git do
+/// repositório murillomagnnosr/projetomobileii.
 class DiarioTreinosApp extends StatefulWidget {
   const DiarioTreinosApp({
     super.key,
@@ -56,8 +58,9 @@ class _DiarioTreinosAppState extends State<DiarioTreinosApp> {
         navigatorKey: _navigatorKey,
         title: 'Diário de Treinos',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
+        theme: _withAppExtras(DsTheme.light(), DsColors.light),
+        darkTheme: _withAppExtras(DsTheme.dark(), DsColors.dark),
+        themeMode: ThemeMode.system,
         locale: const Locale('pt', 'BR'),
         supportedLocales: const [Locale('pt', 'BR')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -66,3 +69,15 @@ class _DiarioTreinosAppState extends State<DiarioTreinosApp> {
     );
   }
 }
+
+/// O DS Ponto não define o botão flutuante; aqui ele ganha o acento e o
+/// formato de pílula do DS, sem alterar nada do tema original.
+ThemeData _withAppExtras(ThemeData base, DsSemanticColors c) => base.copyWith(
+  floatingActionButtonTheme: FloatingActionButtonThemeData(
+    backgroundColor: c.accent,
+    foregroundColor: c.textOnAccent,
+    elevation: 2,
+    shape: const StadiumBorder(),
+    extendedTextStyle: DsTypography.label,
+  ),
+);

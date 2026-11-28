@@ -65,6 +65,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.9"
+  design_system_ponto:
+    dependency: "direct main"
+    description:
+      path: "."
+      ref: main
+      resolved-ref: e02b01e72e58469ce807e4d8431bbb138d519f60
+      url: "https://github.com/murillomagnnosr/projetomobileii.git"
+    source: git
+    version: "1.0.0"
   equatable:
     dependency: transitive
     description:

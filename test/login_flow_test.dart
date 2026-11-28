@@ -1,4 +1,5 @@
 // Fluxo completo de autenticação na interface: login → lista → sair.
+import 'package:design_system_ponto/design_system.dart';
 import 'package:diario_treinos/app.dart';
 import 'package:diario_treinos/data/api/api_client.dart';
 import 'package:diario_treinos/data/auth/auth_session.dart';
@@ -42,6 +43,15 @@ void main() {
     await pumpSignedOutApp(tester);
     expect(find.text('Entrar'), findsOneWidget);
     expect(find.text('Contas de teste do servidor mock'), findsOneWidget);
+
+    // O visual vem do Design System Ponto, nos modos claro e escuro.
+    final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+    expect(app.theme?.extension<DsThemeExtension>(), isNotNull);
+    expect(
+      app.darkTheme?.extension<DsThemeExtension>()?.colors.background,
+      DsColors.dark.background,
+    );
+    expect(find.byType(DsButtonComponent), findsOneWidget);
 
     await tester.tap(find.text('Entrar'));
     await tester.pumpAndSettle();

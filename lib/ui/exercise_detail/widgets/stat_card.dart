@@ -1,6 +1,7 @@
+import 'package:design_system_ponto/design_system.dart';
 import 'package:flutter/material.dart';
 
-/// Cartão pequeno com um número de destaque.
+/// Cartão pequeno com um número de destaque (`DsCard` do DS Ponto).
 class StatCard extends StatelessWidget {
   const StatCard({
     super.key,
@@ -17,34 +18,28 @@ class StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 20, color: theme.colorScheme.primary),
-            const SizedBox(height: 8),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: Text(
-                value,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: valueColor,
-                ),
+    final c = context.ds;
+    return DsCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: DsSizes.iconMd, color: c.accent),
+          const SizedBox(height: DsSpacing.xs),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: DsTypography.title.copyWith(
+                color: valueColor ?? c.textPrimary,
               ),
             ),
-            Text(
-              label,
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ),
+          ),
+          Text(
+            label,
+            style: DsTypography.caption.copyWith(color: c.textSecondary),
+          ),
+        ],
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'package:design_system_ponto/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -6,7 +7,6 @@ import '../../data/models/exercise.dart';
 import '../../data/models/progress_metric.dart';
 import '../../data/models/training_log.dart';
 import '../../data/repositories/workout_repository.dart';
-import '../shared/app_theme.dart';
 import '../shared/error_banner.dart';
 import '../shared/exercise_form_dialog.dart';
 import '../training_log_form/training_log_form_view.dart';
@@ -66,29 +66,40 @@ class ExerciseDetailView extends StatelessWidget {
           : RefreshIndicator(
               onRefresh: vm.load,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                padding: const EdgeInsets.fromLTRB(
+                  DsSpacing.screenGutter,
+                  DsSpacing.xs,
+                  DsSpacing.screenGutter,
+                  DsSpacing.xxl * 2,
+                ),
                 children: [
                   if (vm.error != null) ...[
                     ErrorBanner(message: vm.error!, onRetry: vm.load),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: DsSpacing.sm),
                   ],
                   _StatsRow(vm: vm),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: DsSpacing.sm),
                   _ChartCard(vm: vm),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: DsSpacing.lg),
                   Text(
                     'Histórico',
-                    style: Theme.of(context).textTheme.titleMedium,
+                    style: DsTypography.title.copyWith(
+                      color: context.ds.textPrimary,
+                    ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: DsSpacing.xs),
                   if (!vm.hasLogs)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: DsSpacing.lg,
+                      ),
                       child: Text(
                         'Nenhum treino registrado. Toque em "Registrar treino" '
                         'para adicionar suas séries e cargas.',
                         textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodyMedium,
+                        style: DsTypography.body.copyWith(
+                          color: context.ds.textSecondary,
+                        ),
                       ),
                     ),
                   for (final log in vm.history) ...[
@@ -97,7 +108,7 @@ class ExerciseDetailView extends StatelessWidget {
                       isRecord: log.id == vm.personalRecordLogId,
                       onTap: () => _openForm(context, initial: log),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: DsSpacing.xs),
                   ],
                 ],
               ),
@@ -159,8 +170,8 @@ class _StatsRow extends StatelessWidget {
     final progressColor = progress == null
         ? null
         : progress >= 0
-        ? TrendColors.up(context)
-        : TrendColors.down(context);
+        ? context.ds.success
+        : context.ds.danger;
     return Row(
       children: [
         Expanded(
@@ -170,7 +181,7 @@ class _StatsRow extends StatelessWidget {
             icon: Icons.emoji_events_outlined,
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: DsSpacing.xs),
         Expanded(
           child: StatCard(
             label: 'Treinos',
@@ -178,7 +189,7 @@ class _StatsRow extends StatelessWidget {
             icon: Icons.event_repeat,
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: DsSpacing.xs),
         Expanded(
           child: StatCard(
             label: 'Evolução',
@@ -201,44 +212,35 @@ class _ChartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Gráfico de evolução', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final metric in ProgressMetric.values)
-                  ChoiceChip(
-                    label: Text(metric.label),
-                    selected: vm.metric == metric,
-                    onSelected: (_) => vm.selectMetric(metric),
-                  ),
-              ],
+    final c = context.ds;
+    return DsCard(
+      leading: Icon(Icons.show_chart, color: c.accent),
+      title: 'Gráfico de evolução',
+      subtitle: vm.metric.description,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: DsSpacing.xs,
+            runSpacing: DsSpacing.xs,
+            children: [
+              for (final metric in ProgressMetric.values)
+                ChoiceChip(
+                  label: Text(metric.label),
+                  selected: vm.metric == metric,
+                  onSelected: (_) => vm.selectMetric(metric),
+                ),
+            ],
+          ),
+          const SizedBox(height: DsSpacing.md),
+          SizedBox(
+            height: 220,
+            child: Padding(
+              padding: const EdgeInsets.only(right: DsSpacing.xs),
+              child: ProgressChart(points: vm.points, metric: vm.metric),
             ),
-            const SizedBox(height: 8),
-            Text(
-              vm.metric.description,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 220,
-              child: Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ProgressChart(points: vm.points, metric: vm.metric),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -257,18 +259,18 @@ class _DismissibleLog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final c = context.ds;
     return Dismissible(
       key: ValueKey(log.id),
       direction: DismissDirection.endToStart,
       background: Container(
         alignment: Alignment.centerRight,
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: const EdgeInsets.symmetric(horizontal: DsSpacing.lg),
         decoration: BoxDecoration(
-          color: scheme.errorContainer,
-          borderRadius: BorderRadius.circular(16),
+          color: c.danger.withValues(alpha: 0.15),
+          borderRadius: BorderRadius.circular(DsRadius.lg),
         ),
-        child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
+        child: Icon(Icons.delete_outline, color: c.danger),
       ),
       onDismissed: (_) async {
         final vm = context.read<ExerciseDetailViewModel>();

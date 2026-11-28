@@ -1,3 +1,4 @@
+import 'package:design_system_ponto/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -52,7 +53,12 @@ class ExerciseListView extends StatelessWidget {
             '${vm.error!}\n\nSuba o servidor com '
             '"dart run tool/mock_server.dart" e tente de novo.',
         actions: [
-          FilledButton(onPressed: vm.load, child: const Text('Tentar de novo')),
+          DsButtonFactory.primary(
+            label: 'Tentar de novo',
+            icon: Icons.refresh,
+            onPressed: vm.load,
+            expanded: false,
+          ),
         ],
       );
     }
@@ -67,10 +73,11 @@ class ExerciseListView extends StatelessWidget {
             'Cadastre seus exercícios e registre séries e cargas '
             'para acompanhar sua evolução.',
         actions: [
-          FilledButton.icon(
+          DsButtonFactory.primary(
+            label: 'Adicionar exercício',
+            icon: Icons.add,
             onPressed: () => _addExercise(context),
-            icon: const Icon(Icons.add),
-            label: const Text('Adicionar exercício'),
+            expanded: false,
           ),
         ],
       );
@@ -80,18 +87,23 @@ class ExerciseListView extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: vm.load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        padding: const EdgeInsets.fromLTRB(
+          DsSpacing.screenGutter,
+          DsSpacing.xs,
+          DsSpacing.screenGutter,
+          DsSpacing.xxl * 2,
+        ),
         children: [
           if (vm.error != null) ...[
             ErrorBanner(message: vm.error!, onRetry: vm.load),
-            const SizedBox(height: 12),
+            const SizedBox(height: DsSpacing.sm),
           ],
           _OverviewCard(
             firstName: context.watch<AuthSession>().user?.firstName,
             exercises: vm.summaries.length,
             logs: vm.totalLogs,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: DsSpacing.sm),
           if (vm.availableGroups.length > 1) ...[
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -104,7 +116,7 @@ class ExerciseListView extends StatelessWidget {
                   ),
                   for (final group in vm.availableGroups)
                     Padding(
-                      padding: const EdgeInsets.only(left: 8),
+                      padding: const EdgeInsets.only(left: DsSpacing.xs),
                       child: ChoiceChip(
                         label: Text(group.label),
                         selected: vm.filter == group,
@@ -114,7 +126,7 @@ class ExerciseListView extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: DsSpacing.sm),
           ],
           for (final summary in visible) ...[
             ExerciseTile(
@@ -123,7 +135,7 @@ class ExerciseListView extends StatelessWidget {
               onTap: () => _openDetail(context, summary.exercise),
               onDelete: () => _deleteExercise(context, summary.exercise),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: DsSpacing.xs),
           ],
         ],
       ),
@@ -157,6 +169,7 @@ class ExerciseListView extends StatelessWidget {
   }
 }
 
+/// Cabeçalho da lista: saudação e totais (`DsCard` + `DsStatusPill`).
 class _OverviewCard extends StatelessWidget {
   const _OverviewCard({
     required this.firstName,
@@ -165,48 +178,41 @@ class _OverviewCard extends StatelessWidget {
   });
 
   final String? firstName;
-
   final int exercises;
   final int logs;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Card(
-      color: scheme.primaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Row(
-          children: [
-            Icon(
-              Icons.fitness_center,
-              size: 40,
-              color: scheme.onPrimaryContainer,
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    firstName == null ? 'Seu diário' : 'Olá, $firstName!',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: scheme.onPrimaryContainer,
-                    ),
-                  ),
-                  Text(
-                    '$exercises ${exercises == 1 ? 'exercício' : 'exercícios'}'
-                    ' · $logs ${logs == 1 ? 'treino registrado' : 'treinos registrados'}',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onPrimaryContainer,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+    final c = context.ds;
+    return DsCard(
+      highlighted: true,
+      leading: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: c.accentSoft,
+          borderRadius: BorderRadius.circular(DsRadius.md),
         ),
+        child: Icon(Icons.fitness_center, color: c.accent),
+      ),
+      title: firstName == null ? 'Seu diário' : 'Olá, $firstName!',
+      subtitle: 'Seu diário de treinos',
+      child: Wrap(
+        spacing: DsSpacing.xs,
+        runSpacing: DsSpacing.xs,
+        children: [
+          DsStatusPill(
+            label: '$exercises ${exercises == 1 ? 'exercício' : 'exercícios'}',
+            tone: c.accent,
+            icon: Icons.list_alt,
+          ),
+          DsStatusPill(
+            label:
+                '$logs ${logs == 1 ? 'treino registrado' : 'treinos registrados'}',
+            tone: c.highlight,
+            icon: Icons.event_available,
+          ),
+        ],
       ),
     );
   }
