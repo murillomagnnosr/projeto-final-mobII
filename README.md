@@ -7,17 +7,17 @@ por um servidor mock** (`tool/mock_server.dart`).
 
 ## Telas
 
-| Login | Senha errada | Lista (logada) | Menu da conta | Sessão expirada |
+| Login | Senha errada | Lista (logada) | Aba Perfil | Sessão expirada |
 |---|---|---|---|---|
-| ![Login](docs/screenshots/01-login.png) | ![Erro](docs/screenshots/01b-login-erro.png) | ![Lista](docs/screenshots/02-lista.png) | ![Conta](docs/screenshots/07-menu-conta.png) | ![Expirada](docs/screenshots/09-sessao-expirada.png) |
+| ![Login](docs/screenshots/01-login.png) | ![Erro](docs/screenshots/01b-login-erro.png) | ![Lista](docs/screenshots/02-lista.png) | ![Perfil](docs/screenshots/13-perfil.png) | ![Expirada](docs/screenshots/09-sessao-expirada.png) |
 
 | Evolução (carga máx.) | Evolução (volume) | Registrar treino | Outra conta (vazia) | Servidor fora do ar |
 |---|---|---|---|---|
 | ![Carga](docs/screenshots/03-detalhe-carga.png) | ![Volume](docs/screenshots/04-detalhe-volume.png) | ![Registrar](docs/screenshots/05-registrar-treino.png) | ![Admin](docs/screenshots/08-admin-vazio.png) | ![Sem servidor](docs/screenshots/06-sem-servidor.png) |
 
-| Modo escuro (DS) |
-|---|
-| ![Escuro](docs/screenshots/10-modo-escuro.png) |
+| Aba Recordes | Modo escuro (DS) | Recordes no escuro |
+|---|---|---|
+| ![Recordes](docs/screenshots/12-recordes.png) | ![Escuro](docs/screenshots/10-modo-escuro.png) | ![Recordes escuro](docs/screenshots/12b-recordes-escuro.png) |
 
 | Validação no login (`DsTextField`) | Nome duplicado (`DsTextField`) | Série inválida (`DsTextField`) |
 |---|---|---|
@@ -49,7 +49,7 @@ por um servidor mock** (`tool/mock_server.dart`).
 3. Testes e análise:
 
    ```bash
-   flutter test     # 73 testes: modelos, ViewModels, login, widgets, servidor mock e app ↔ servidor
+   flutter test     # 77 testes: modelos, ViewModels, login, widgets, servidor mock e app ↔ servidor
    flutter analyze
    ```
 
@@ -67,7 +67,7 @@ O contrato da API (rotas, formatos, códigos de erro) está em [docs/api.md](doc
 - **Login** com usuário (ou e-mail) e senha, validado pelo servidor (token Bearer):
   - validação dos campos, mensagem do servidor para senha errada, mostrar/ocultar senha;
   - a sessão fica salva no aparelho (`shared_preferences`): ao reabrir, o app vai direto para a lista;
-  - menu da conta (avatar com iniciais) com nome, e-mail e **Sair**;
+  - aba **Perfil** com nome, e-mail, resumo do diário e **Sair da conta**;
   - se o servidor recusar o token (ex.: foi reiniciado), o app fecha as telas abertas e volta ao
     login com o aviso "Sua sessão expirou";
   - cada conta tem os próprios exercícios e treinos.
@@ -80,6 +80,7 @@ O contrato da API (rotas, formatos, códigos de erro) está em [docs/api.md](doc
   - Recorde pessoal, número de treinos e evolução percentual do primeiro ao último treino.
   - Histórico com destaque do recorde; arraste para excluir (com "Desfazer"), toque para editar.
 - Lista inicial com resumo, filtro por grupo muscular e tendência da carga (↑/↓) em relação ao treino anterior.
+- Navegação por abas (`DsNavigationBar`): **Treinos**, **Recordes** (exercício que mais evoluiu e ranking com recorde e evolução % de cada um) e **Perfil** (conta, resumo do diário, grupo muscular mais treinado e sair). As três abas compartilham o mesmo ViewModel.
 - Tudo é lido e gravado no servidor; erros da API (sem conexão, nome duplicado, validação)
   aparecem como mensagem na tela, com opção de tentar de novo.
 - Visual do **Design System Ponto** (tema claro/escuro segue o sistema) e textos em pt-BR.
@@ -107,6 +108,7 @@ design_system_ponto:
 | `DsSpacing`, `DsRadius`, `DsSizes`, `DsTypography` | espaçamentos, cantos, tamanhos de ícone e textos de todas as telas |
 | `DsTextField` | usuário/e-mail no login, nome no diálogo de exercício, repetições e carga de cada série (com `fieldKey`, `inputFormatters`, `suffix` "kg" e `onSubmitted`) |
 | `DsPasswordField` | senha no login (mostrar/ocultar é do próprio componente) |
+| `DsNavigationBar` + `DsNavItem` | barra inferior com as abas Treinos, Recordes e Perfil (`HomeShell`), no mesmo modelo da vitrine `DsSampleScreen` |
 
 Só o campo de observações (várias linhas) continua com o `TextField` do Flutter, estilizado
 pelo `inputDecorationTheme` do DS.
@@ -142,8 +144,11 @@ lib/
 │   ├── models/                   # Exercise, TrainingLog, WorkoutSet, User...
 │   └── repositories/             # WorkoutRepository + RemoteWorkoutRepository
 └── ui/
-    ├── auth/                     # AuthGate, LoginView + LoginViewModel, menu da conta
-    ├── exercise_list/            # lista de exercícios
+    ├── auth/                     # AuthGate, LoginView + LoginViewModel
+    ├── home/                     # HomeShell: abas com a DsNavigationBar
+    ├── records/                  # aba Recordes (ranking de evolução)
+    ├── profile/                  # aba Perfil (conta, resumo, sair)
+    ├── exercise_list/            # aba Treinos (lista de exercícios)
     ├── exercise_detail/          # gráfico + histórico (widgets/progress_chart.dart)
     ├── training_log_form/        # registrar/editar séries e cargas
     └── shared/                   # tema, diálogos, estado vazio, faixa de erro

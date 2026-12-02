@@ -4,8 +4,6 @@ import 'package:provider/provider.dart';
 
 import '../../data/auth/auth_session.dart';
 import '../../data/models/exercise.dart';
-import '../../data/repositories/workout_repository.dart';
-import '../auth/account_menu.dart';
 import '../exercise_detail/exercise_detail_view.dart';
 import '../shared/empty_state.dart';
 import '../shared/error_banner.dart';
@@ -13,16 +11,10 @@ import '../shared/exercise_form_dialog.dart';
 import 'exercise_list_viewmodel.dart';
 import 'widgets/exercise_tile.dart';
 
-/// Tela inicial: lista de exercícios do diário.
+/// Aba "Treinos": lista de exercícios do diário. O ViewModel vem do
+/// `HomeShell`, compartilhado com as abas Recordes e Perfil.
 class ExerciseListView extends StatelessWidget {
   const ExerciseListView({super.key});
-
-  /// Monta a tela com seu ViewModel (criado uma única vez pelo Provider).
-  static Widget create() => ChangeNotifierProvider(
-    create: (context) =>
-        ExerciseListViewModel(context.read<WorkoutRepository>())..load(),
-    child: const ExerciseListView(),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +22,6 @@ class ExerciseListView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Diário de Treinos'),
-        actions: const [AccountMenu(), SizedBox(width: 8)],
         bottom: loadingBar(vm.isLoading && vm.summaries.isNotEmpty),
       ),
       floatingActionButton: vm.summaries.isEmpty

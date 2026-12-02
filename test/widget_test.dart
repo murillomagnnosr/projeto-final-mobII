@@ -1,5 +1,7 @@
+import 'package:design_system_ponto/design_system.dart';
 import 'package:diario_treinos/app.dart';
 import 'package:diario_treinos/data/api/api_client.dart';
+import 'package:diario_treinos/data/models/muscle_group.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -104,6 +106,47 @@ void main() {
 
     expect(find.textContaining('12 × 150 kg'), findsOneWidget);
     expect(find.text('150 kg'), findsOneWidget); // recorde
+  });
+
+  testWidgets('DsNavigationBar troca entre Treinos, Recordes e Perfil', (
+    tester,
+  ) async {
+    useTallScreen(tester);
+    final repository = newRepository();
+    await repository.saveExercise(exercise('e1', 'Supino reto'));
+    await repository.saveExercise(
+      exercise('e2', 'Rosca direta', MuscleGroup.biceps),
+    );
+    await repository.saveLog(log('a', 'e1', DateTime(2026, 11, 1), [(8, 50)]));
+    await repository.saveLog(log('b', 'e1', DateTime(2026, 11, 8), [(8, 60)]));
+    await repository.saveLog(log('c', 'e2', DateTime(2026, 11, 1), [(8, 10)]));
+    await tester.pumpWidget(
+      DiarioTreinosApp(
+        session: await newSession(),
+        workoutRepository: repository,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(DsNavigationBar), findsOneWidget);
+    expect(find.text('Diário de Treinos'), findsOneWidget);
+
+    await tester.tap(find.text('Recordes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Maior evolução'), findsOneWidget);
+    expect(find.text('Ranking de evolução'), findsOneWidget);
+    expect(find.text('+20%'), findsWidgets); // 50 → 60 kg
+    expect(find.text('Recorde 60 kg'), findsOneWidget);
+
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+    expect(find.text('Murillo'), findsOneWidget);
+    expect(find.text('Mais treinado: Peito'), findsOneWidget);
+    expect(find.text('3 treinos'), findsOneWidget);
+
+    await tester.tap(find.text('Treinos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Olá, Murillo!'), findsOneWidget);
   });
 }
 

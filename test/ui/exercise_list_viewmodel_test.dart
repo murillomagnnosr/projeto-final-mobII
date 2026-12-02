@@ -87,4 +87,45 @@ void main() {
     );
     expect(await vm.deleteExercise('e1'), 'Erro 500 no servidor.');
   });
+
+  test('recorde, evolução e ranking para a aba Recordes', () async {
+    await repository.saveExercise(exercise('e1', 'Supino', MuscleGroup.peito));
+    await repository.saveExercise(exercise('e2', 'Rosca', MuscleGroup.biceps));
+    await repository.saveExercise(exercise('e3', 'Remada', MuscleGroup.costas));
+    // Supino: 50 → 60 (+20%), com pico de 62,5 no meio.
+    await repository.saveLog(log('a', 'e1', DateTime(2026, 3, 1), [(8, 50)]));
+    await repository.saveLog(log('b', 'e1', DateTime(2026, 3, 8), [(5, 62.5)]));
+    await repository.saveLog(log('c', 'e1', DateTime(2026, 3, 15), [(8, 60)]));
+    // Rosca: 10 → 15 (+50%).
+    await repository.saveLog(log('d', 'e2', DateTime(2026, 3, 1), [(10, 10)]));
+    await repository.saveLog(log('e', 'e2', DateTime(2026, 3, 8), [(10, 15)]));
+    // Remada sem treinos: fora do ranking.
+
+    await vm.load();
+
+    final supino = vm.summaries.firstWhere((s) => s.exercise.id == 'e1');
+    expect(supino.personalRecord, 62.5);
+    expect(supino.progressPercent, closeTo(20, 0.001));
+    expect(vm.progressRanking.map((s) => s.exercise.name), ['Rosca', 'Supino']);
+    expect(vm.mostTrainedGroup, MuscleGroup.peito); // 3 treinos x 2
+  });
+
+  test('exercício com um treino vai para o fim do ranking', () async {
+    await repository.saveExercise(exercise('e1', 'Supino'));
+    await repository.saveExercise(exercise('e2', 'Rosca', MuscleGroup.biceps));
+    await repository.saveLog(log('a', 'e1', DateTime(2026, 3, 1), [(8, 50)]));
+    await repository.saveLog(log('b', 'e2', DateTime(2026, 3, 1), [(8, 10)]));
+    await repository.saveLog(log('c', 'e2', DateTime(2026, 3, 8), [(8, 9)]));
+    await vm.load();
+
+    expect(vm.progressRanking.map((s) => s.exercise.id), ['e2', 'e1']);
+    expect(vm.progressRanking.last.progressPercent, isNull);
+  });
+
+  test('sem treinos não há grupo mais treinado', () async {
+    await repository.saveExercise(exercise('e1', 'Supino'));
+    await vm.load();
+    expect(vm.mostTrainedGroup, isNull);
+    expect(vm.progressRanking, isEmpty);
+  });
 }

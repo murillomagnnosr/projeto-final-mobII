@@ -67,7 +67,7 @@ void main() {
     expect(find.text('Supino reto'), findsNothing);
   });
 
-  testWidgets('entra, vê a lista com saudação e sai pelo menu da conta', (
+  testWidgets('entra, vê a lista com saudação e sai pela aba Perfil', (
     tester,
   ) async {
     final session = await pumpSignedOutApp(tester);
@@ -77,10 +77,11 @@ void main() {
     expect(find.text('Olá, Murillo!'), findsOneWidget);
     expect(find.text('Supino reto'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Conta'));
+    // Sair agora fica na aba Perfil (DsNavigationBar).
+    await tester.tap(find.text('Perfil'));
     await tester.pumpAndSettle();
     expect(find.text('murillo@treino.dev'), findsOneWidget);
-    await tester.tap(find.text('Sair'));
+    await tester.tap(find.text('Sair da conta'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Sair'));
     await tester.pumpAndSettle();

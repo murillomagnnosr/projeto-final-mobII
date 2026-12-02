@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../core/base_view_model.dart';
 import '../../core/types.dart';
 import '../../core/validators.dart';
@@ -12,19 +14,33 @@ class ExerciseSummary {
   const ExerciseSummary({
     required this.exercise,
     required this.logCount,
+    this.firstLog,
     this.lastLog,
     this.previousLog,
+    this.personalRecord,
   });
 
   final Exercise exercise;
   final int logCount;
+  final TrainingLog? firstLog;
   final TrainingLog? lastLog;
   final TrainingLog? previousLog;
+
+  /// Maior carga já registrada no exercício.
+  final double? personalRecord;
 
   /// Variação da carga máxima entre o último treino e o anterior.
   double? get lastChange => lastLog != null && previousLog != null
       ? lastLog!.maxWeight - previousLog!.maxWeight
       : null;
+
+  /// Evolução percentual da carga máxima, do primeiro ao último treino.
+  double? get progressPercent {
+    if (logCount < 2 || firstLog == null || lastLog == null) return null;
+    final first = firstLog!.maxWeight;
+    if (first == 0) return null;
+    return (lastLog!.maxWeight - first) / first * 100;
+  }
 }
 
 /// ViewModel da tela inicial: lista de exercícios.
@@ -58,6 +74,36 @@ class ExerciseListViewModel extends BaseViewModel {
   }
 
   int get totalLogs => _summaries.fold(0, (sum, s) => sum + s.logCount);
+
+  /// Exercícios com treino, do que mais evoluiu para o que menos evoluiu
+  /// (quem tem só um treino, sem evolução calculável, fica no fim).
+  List<ExerciseSummary> get progressRanking {
+    final withLogs = _summaries.where((s) => s.logCount > 0).toList();
+    withLogs.sort((a, b) {
+      final pa = a.progressPercent;
+      final pb = b.progressPercent;
+      if (pa == null && pb == null) return 0;
+      if (pa == null) return 1;
+      if (pb == null) return -1;
+      return pb.compareTo(pa);
+    });
+    return withLogs;
+  }
+
+  /// Grupo muscular com mais treinos registrados (null se não há treinos).
+  MuscleGroup? get mostTrainedGroup {
+    final count = <MuscleGroup, int>{};
+    for (final s in _summaries) {
+      if (s.logCount == 0) continue;
+      count.update(
+        s.exercise.muscleGroup,
+        (n) => n + s.logCount,
+        ifAbsent: () => s.logCount,
+      );
+    }
+    if (count.isEmpty) return null;
+    return count.entries.reduce((a, b) => b.value > a.value ? b : a).key;
+  }
 
   bool get isEmpty => _loadedOnce && _summaries.isEmpty && error == null;
 
@@ -129,7 +175,11 @@ class ExerciseListViewModel extends BaseViewModel {
       ExerciseSummary(
         exercise: exercise,
         logCount: logs.length,
+        firstLog: logs.isEmpty ? null : logs.first,
         lastLog: logs.isEmpty ? null : logs.last,
         previousLog: logs.length < 2 ? null : logs[logs.length - 2],
+        personalRecord: logs.isEmpty
+            ? null
+            : logs.map((l) => l.maxWeight).reduce(math.max),
       );
 }
