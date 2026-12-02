@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../data/auth/auth_session.dart';
 import '../../data/models/exercise.dart';
 import '../exercise_detail/exercise_detail_view.dart';
+import '../navigation/nav_buttons.dart';
 import '../shared/empty_state.dart';
 import '../shared/error_banner.dart';
 import '../shared/exercise_form_dialog.dart';
@@ -22,6 +23,7 @@ class ExerciseListView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Diário de Treinos'),
+        actions: const [NavActions(showHome: false)],
         bottom: loadingBar(vm.isLoading && vm.summaries.isNotEmpty),
       ),
       floatingActionButton: vm.summaries.isEmpty

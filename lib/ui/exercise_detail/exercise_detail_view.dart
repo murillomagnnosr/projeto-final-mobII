@@ -7,6 +7,7 @@ import '../../data/models/exercise.dart';
 import '../../data/models/progress_metric.dart';
 import '../../data/models/training_log.dart';
 import '../../data/repositories/workout_repository.dart';
+import '../navigation/nav_buttons.dart';
 import '../shared/error_banner.dart';
 import '../shared/exercise_form_dialog.dart';
 import '../training_log_form/training_log_form_view.dart';
@@ -35,9 +36,11 @@ class ExerciseDetailView extends StatelessWidget {
     final vm = context.watch<ExerciseDetailViewModel>();
     return Scaffold(
       appBar: AppBar(
+        leading: const NavBackButton(),
         title: Text(vm.exercise.name),
         bottom: loadingBar(vm.isLoading && vm.hasLogs),
         actions: [
+          const NavActions(),
           PopupMenuButton<_MenuAction>(
             onSelected: (action) => switch (action) {
               _MenuAction.edit => _editExercise(context),

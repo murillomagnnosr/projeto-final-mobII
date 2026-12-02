@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/formatters.dart';
 import '../exercise_detail/exercise_detail_view.dart';
 import '../exercise_list/exercise_list_viewmodel.dart';
+import '../navigation/nav_buttons.dart';
 import '../shared/empty_state.dart';
 import '../shared/error_banner.dart';
 
@@ -20,6 +21,7 @@ class RecordsView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Recordes'),
+        actions: const [NavActions()],
         bottom: loadingBar(vm.isLoading && ranking.isNotEmpty),
       ),
       body: ranking.isEmpty

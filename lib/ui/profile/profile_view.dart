@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../data/auth/auth_session.dart';
 import '../exercise_list/exercise_list_viewmodel.dart';
-import '../shared/exercise_form_dialog.dart';
+import '../navigation/nav_buttons.dart';
 
 /// Aba "Perfil": dados da conta, resumo do diário e saída.
 class ProfileView extends StatelessWidget {
@@ -19,7 +19,10 @@ class ProfileView extends StatelessWidget {
     final group = vm.mostTrainedGroup;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Perfil')),
+      appBar: AppBar(
+        title: const Text('Perfil'),
+        actions: const [NavActions()],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(DsSpacing.screenGutter),
         children: [
@@ -109,21 +112,10 @@ class ProfileView extends StatelessWidget {
           DsButtonFactory.secondary(
             label: 'Sair da conta',
             icon: Icons.logout,
-            onPressed: () => _logout(context),
+            onPressed: () => confirmLogout(context),
           ),
         ],
       ),
     );
-  }
-
-  Future<void> _logout(BuildContext context) async {
-    final session = context.read<AuthSession>();
-    final confirmed = await showConfirmDialog(
-      context,
-      title: 'Sair da conta?',
-      message: 'Você vai precisar entrar de novo para ver seus treinos.',
-      confirmLabel: 'Sair',
-    );
-    if (confirmed) await session.logout();
   }
 }

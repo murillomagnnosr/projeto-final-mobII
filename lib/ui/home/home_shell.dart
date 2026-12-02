@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../data/repositories/workout_repository.dart';
 import '../exercise_list/exercise_list_view.dart';
 import '../exercise_list/exercise_list_viewmodel.dart';
+import '../navigation/app_navigation.dart';
 import '../profile/profile_view.dart';
 import '../records/records_view.dart';
 
@@ -13,7 +14,7 @@ import '../records/records_view.dart';
 ///
 /// As abas compartilham um único [ExerciseListViewModel] (criado aqui), então
 /// um treino registrado em "Treinos" já aparece em "Recordes" e "Perfil".
-class HomeShell extends StatefulWidget {
+class HomeShell extends StatelessWidget {
   const HomeShell({super.key});
 
   static Widget create() => ChangeNotifierProvider(
@@ -41,25 +42,20 @@ class HomeShell extends StatefulWidget {
   ];
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
-}
-
-class _HomeShellState extends State<HomeShell> {
-  /// Aba selecionada: estado só de tela, por isso fica na View.
-  int _tab = 0;
-
-  @override
   Widget build(BuildContext context) {
+    // A aba aberta fica no AppNavigation, para o botão "Início" de qualquer
+    // tela conseguir voltar à aba Treinos.
+    final navigation = context.watch<AppNavigation>();
     return Scaffold(
       // IndexedStack mantém a rolagem e o filtro de cada aba ao trocar.
       body: IndexedStack(
-        index: _tab,
+        index: navigation.tab,
         children: const [ExerciseListView(), RecordsView(), ProfileView()],
       ),
       bottomNavigationBar: DsNavigationBar(
         items: HomeShell.tabs,
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
+        selectedIndex: navigation.tab,
+        onDestinationSelected: navigation.selectTab,
       ),
     );
   }

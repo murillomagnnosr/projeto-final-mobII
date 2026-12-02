@@ -7,6 +7,7 @@ import '../../core/formatters.dart';
 import '../../data/models/exercise.dart';
 import '../../data/models/training_log.dart';
 import '../../data/repositories/workout_repository.dart';
+import '../navigation/nav_buttons.dart';
 import 'training_log_form_viewmodel.dart';
 
 /// Formulário para registrar (ou editar) as séries e cargas de um treino.
@@ -40,7 +41,9 @@ class TrainingLogFormView extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const NavBackButton(),
         title: Text(vm.isEditing ? 'Editar treino' : 'Registrar treino'),
+        actions: const [NavActions()],
       ),
       body: ListView(
         padding: const EdgeInsets.all(DsSpacing.screenGutter),

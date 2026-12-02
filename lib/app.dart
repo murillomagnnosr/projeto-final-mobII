@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'data/auth/auth_session.dart';
 import 'data/repositories/workout_repository.dart';
 import 'ui/auth/auth_gate.dart';
+import 'ui/navigation/app_navigation.dart';
 
 /// Raiz do app: injeta sessão e repositório e configura tema e idioma.
 /// O visual vem do Design System Ponto (`DsTheme`), dependência git do
@@ -26,6 +27,7 @@ class DiarioTreinosApp extends StatefulWidget {
 
 class _DiarioTreinosAppState extends State<DiarioTreinosApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
+  late final AppNavigation _navigation = AppNavigation(_navigatorKey);
 
   @override
   void initState() {
@@ -36,15 +38,14 @@ class _DiarioTreinosAppState extends State<DiarioTreinosApp> {
   @override
   void dispose() {
     widget.session.removeListener(_onSessionChanged);
+    _navigation.dispose();
     super.dispose();
   }
 
   /// Ao sair (ou expirar a sessão) em qualquer tela, fecha as telas abertas
-  /// para o AuthGate mostrar o login.
+  /// e volta à primeira aba, para o AuthGate mostrar o login.
   void _onSessionChanged() {
-    if (!widget.session.isSignedIn) {
-      _navigatorKey.currentState?.popUntil((route) => route.isFirst);
-    }
+    if (!widget.session.isSignedIn) _navigation.reset();
   }
 
   @override
@@ -52,6 +53,7 @@ class _DiarioTreinosAppState extends State<DiarioTreinosApp> {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<AuthSession>.value(value: widget.session),
+        ChangeNotifierProvider<AppNavigation>.value(value: _navigation),
         Provider<WorkoutRepository>.value(value: widget.workoutRepository),
       ],
       child: MaterialApp(
