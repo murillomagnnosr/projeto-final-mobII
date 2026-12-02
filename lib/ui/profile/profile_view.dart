@@ -20,6 +20,7 @@ class ProfileView extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const TabBackButton(),
         title: const Text('Perfil'),
         actions: const [NavActions()],
       ),

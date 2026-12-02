@@ -15,9 +15,9 @@ por um servidor mock** (`tool/mock_server.dart`).
 |---|---|---|---|---|
 | ![Carga](docs/screenshots/03-detalhe-carga.png) | ![Volume](docs/screenshots/04-detalhe-volume.png) | ![Registrar](docs/screenshots/05-registrar-treino.png) | ![Admin](docs/screenshots/08-admin-vazio.png) | ![Sem servidor](docs/screenshots/06-sem-servidor.png) |
 
-| Aba Recordes | Modo escuro (DS) | Recordes no escuro | Detalhe: Voltar, Início e Sair | Confirmação do Sair |
-|---|---|---|---|---|
-| ![Recordes](docs/screenshots/12-recordes.png) | ![Escuro](docs/screenshots/10-modo-escuro.png) | ![Recordes escuro](docs/screenshots/12b-recordes-escuro.png) | ![Navegação](docs/screenshots/14-detalhe-navegacao.png) | ![Sair](docs/screenshots/15-sair-confirmar.png) |
+| Aba Recordes | Modo escuro (DS) | Recordes no escuro | Detalhe: Voltar, Início e Sair | Confirmação do Sair | Voltar na aba Recordes |
+|---|---|---|---|---|---|
+| ![Recordes](docs/screenshots/12-recordes.png) | ![Escuro](docs/screenshots/10-modo-escuro.png) | ![Recordes escuro](docs/screenshots/12b-recordes-escuro.png) | ![Navegação](docs/screenshots/14-detalhe-navegacao.png) | ![Sair](docs/screenshots/15-sair-confirmar.png) | ![Voltar](docs/screenshots/16-recordes-voltar.png) |
 
 | Validação no login (`DsTextField`) | Nome duplicado (`DsTextField`) | Série inválida (`DsTextField`) |
 |---|---|---|
@@ -57,7 +57,7 @@ por um servidor mock** (`tool/mock_server.dart`).
 3. Testes e análise:
 
    ```bash
-   flutter test     # 82 testes: modelos, ViewModels, login, widgets, servidor mock e app ↔ servidor
+   flutter test     # 90 testes: modelos, ViewModels, login, widgets, servidor mock e app ↔ servidor
    flutter analyze
    ```
 
@@ -89,9 +89,12 @@ O contrato da API (rotas, formatos, códigos de erro) está em [docs/api.md](doc
   - Histórico com destaque do recorde; arraste para excluir (com "Desfazer"), toque para editar.
 - Lista inicial com resumo, filtro por grupo muscular e tendência da carga (↑/↓) em relação ao treino anterior.
 - Navegação por abas (`DsNavigationBar`): **Treinos**, **Recordes** (exercício que mais evoluiu e ranking com recorde e evolução % de cada um) e **Perfil** (conta, resumo do diário, grupo muscular mais treinado e sair). As três abas compartilham o mesmo ViewModel.
-- Botões de navegação em todas as telas logadas: **Voltar** (seta à esquerda nas telas internas),
-  **Início** (fecha o que estiver aberto e volta para a aba Treinos) e **Sair** (pede confirmação e
-  encerra a sessão). Na aba Treinos só aparece o Sair, já que ela é o início.
+- Botões de navegação em todas as telas logadas:
+  - **Voltar** (seta à esquerda): nas telas internas fecha a tela; nas abas Recordes e Perfil volta
+    para a aba visitada antes (ex.: Treinos → Perfil → Recordes, e Voltar refaz o caminho até Treinos);
+  - **Início** (casa): fecha o que estiver aberto e volta para a aba Treinos;
+  - **Sair** (porta): pede confirmação e encerra a sessão;
+  - o botão ◁ **Voltar do Android** segue a mesma lógica — só fecha o app a partir da aba Treinos.
 - Tudo é lido e gravado no servidor; erros da API (sem conexão, nome duplicado, validação)
   aparecem como mensagem na tela, com opção de tentar de novo.
 - Visual do **Design System Ponto** (tema claro/escuro segue o sistema) e textos em pt-BR.

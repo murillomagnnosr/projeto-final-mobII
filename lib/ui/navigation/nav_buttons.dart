@@ -18,6 +18,19 @@ class NavBackButton extends StatelessWidget {
   );
 }
 
+/// Botão "Voltar" das abas Recordes e Perfil: leva para a aba visitada antes
+/// (ou para Treinos). O botão ◁ do Android faz o mesmo (ver `HomeShell`).
+class TabBackButton extends StatelessWidget {
+  const TabBackButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Voltar',
+    icon: const Icon(Icons.arrow_back),
+    onPressed: () => context.read<AppNavigation>().backTab(),
+  );
+}
+
 /// Botões "Início" e "Sair" da AppBar, iguais em todas as telas logadas.
 class NavActions extends StatelessWidget {
   const NavActions({super.key, this.showHome = true, this.showLogout = true});

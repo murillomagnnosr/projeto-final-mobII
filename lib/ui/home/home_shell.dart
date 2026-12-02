@@ -46,16 +46,24 @@ class HomeShell extends StatelessWidget {
     // A aba aberta fica no AppNavigation, para o botão "Início" de qualquer
     // tela conseguir voltar à aba Treinos.
     final navigation = context.watch<AppNavigation>();
-    return Scaffold(
-      // IndexedStack mantém a rolagem e o filtro de cada aba ao trocar.
-      body: IndexedStack(
-        index: navigation.tab,
-        children: const [ExerciseListView(), RecordsView(), ProfileView()],
-      ),
-      bottomNavigationBar: DsNavigationBar(
-        items: HomeShell.tabs,
-        selectedIndex: navigation.tab,
-        onDestinationSelected: navigation.selectTab,
+    // Botão ◁ do Android: fora da aba Treinos, volta para a aba anterior
+    // (igual à seta "Voltar" da AppBar); só em Treinos ele fecha o app.
+    return PopScope(
+      canPop: !navigation.canGoBackTab,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) navigation.backTab();
+      },
+      child: Scaffold(
+        // IndexedStack mantém a rolagem e o filtro de cada aba ao trocar.
+        body: IndexedStack(
+          index: navigation.tab,
+          children: const [ExerciseListView(), RecordsView(), ProfileView()],
+        ),
+        bottomNavigationBar: DsNavigationBar(
+          items: HomeShell.tabs,
+          selectedIndex: navigation.tab,
+          onDestinationSelected: navigation.selectTab,
+        ),
       ),
     );
   }

@@ -20,6 +20,7 @@ class RecordsView extends StatelessWidget {
     final ranking = vm.progressRanking;
     return Scaffold(
       appBar: AppBar(
+        leading: const TabBackButton(),
         title: const Text('Recordes'),
         actions: const [NavActions()],
         bottom: loadingBar(vm.isLoading && ranking.isNotEmpty),

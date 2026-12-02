@@ -123,4 +123,51 @@ void main() {
     await tester.pumpAndSettle();
     expect(selectedTab(tester), AppNavigation.homeTab);
   });
+
+  testWidgets('seta Voltar das abas refaz o caminho até Treinos', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Perfil'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Recordes'));
+    await tester.pumpAndSettle();
+    expect(selectedTab(tester), 1);
+
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+    expect(selectedTab(tester), 2, reason: 'volta para Perfil');
+
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+    expect(selectedTab(tester), AppNavigation.homeTab);
+    expect(
+      find.byTooltip('Voltar'),
+      findsNothing,
+      reason: 'Treinos é o início',
+    );
+  });
+
+  testWidgets('botão ◁ do Android volta de aba em vez de fechar o app', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Recordes'));
+    await tester.pumpAndSettle();
+
+    // Simula o botão Voltar do sistema.
+    final handled = await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(handled, isTrue, reason: 'o app tratou o Voltar, não fechou');
+    expect(selectedTab(tester), AppNavigation.homeTab);
+
+    // Num detalhe, o ◁ do Android fecha a tela e mantém a aba.
+    await tester.tap(find.text('Supino reto'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gráfico de evolução'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Gráfico de evolução'), findsNothing);
+    expect(selectedTab(tester), AppNavigation.homeTab);
+  });
 }
