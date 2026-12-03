@@ -102,9 +102,17 @@ class WeekBalance {
   int get busiestCount => counts.values.reduce(math.max);
   int get lightestCount => counts.values.reduce(math.min);
 
-  /// Justa quando a diferença entre o dia mais cheio e o mais vazio é de no
-  /// máximo 1 exercício.
-  bool get isBalanced => busiestCount - lightestCount <= 1;
+  /// Média de exercícios por dia de treino.
+  double get average => total / counts.length;
+
+  /// Diferença aceita entre o dia mais cheio e o mais vazio: metade da
+  /// média, no mínimo 1. Ex.: média 7,6 → até 4; média 2 → até 1.
+  int get tolerance => math.max(1, (average / 2).round());
+
+  /// Justa quando a diferença entre o dia mais cheio e o mais vazio cabe na
+  /// [tolerance] — proporcional ao tamanho dos treinos, para uma divisão
+  /// como 7/8/9/6/8 ser justa, mas um dia vazio no meio de dias cheios não.
+  bool get isBalanced => busiestCount - lightestCount <= tolerance;
 
   int get busiestDay =>
       trainingWeekdays.firstWhere((d) => counts[d] == busiestCount);
@@ -148,7 +156,9 @@ class ExerciseListViewModel extends BaseViewModel {
 
   DayPlan dayPlan(int weekday) => DayPlan(
     weekday: weekday,
-    summaries: _summaries.where((s) => s.exercise.weekday == weekday).toList(),
+    // Ordem do treino = ordem de cadastro (novos exercícios vão para o fim).
+    summaries: _summaries.where((s) => s.exercise.weekday == weekday).toList()
+      ..sort((a, b) => a.exercise.createdAt.compareTo(b.exercise.createdAt)),
     isToday: today.weekday == weekday,
   );
 

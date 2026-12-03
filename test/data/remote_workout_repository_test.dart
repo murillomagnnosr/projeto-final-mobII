@@ -92,7 +92,9 @@ void main() {
   test('lê exercícios e treinos do seed do servidor', () async {
     final exercises = await repository.getExercises();
     expect(exercises, hasLength(seedExerciseCount));
-    final supino = exercises.firstWhere((e) => e.name == 'Supino reto');
+    final supino = exercises.firstWhere(
+      (e) => e.name == 'Supino reto com barra',
+    );
     expect(supino.muscleGroup, MuscleGroup.peito);
 
     final logs = await repository.getLogs(exerciseId: supino.id);
@@ -107,7 +109,7 @@ void main() {
 
   test('cria, edita e exclui exercício e treino pela API', () async {
     await repository.saveExercise(
-      exercise('meu-id', 'Cadeira extensora', MuscleGroup.pernas),
+      exercise('meu-id', 'Hack machine', MuscleGroup.pernas),
     );
     await repository.saveLog(
       log('treino-1', 'meu-id', DateTime(2026, 11, 20), [(12, 150), (10, 160)]),
@@ -124,12 +126,12 @@ void main() {
 
     await repository.deleteExercise('meu-id');
     final names = (await repository.getExercises()).map((e) => e.name);
-    expect(names, isNot(contains('Cadeira extensora')));
+    expect(names, isNot(contains('Hack machine')));
   });
 
   test('erro de validação do servidor chega como ApiException', () async {
     await expectLater(
-      repository.saveExercise(exercise('x', 'supino RETO')),
+      repository.saveExercise(exercise('x', 'supino RETO com barra')),
       throwsA(
         isA<ApiException>()
             .having((e) => e.statusCode, 'statusCode', 409)

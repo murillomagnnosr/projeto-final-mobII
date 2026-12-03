@@ -1,4 +1,5 @@
 import 'package:diario_treinos/data/api/api_client.dart';
+import 'package:diario_treinos/data/models/exercise.dart';
 import 'package:diario_treinos/data/models/muscle_group.dart';
 import 'package:diario_treinos/ui/exercise_list/exercise_list_viewmodel.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,7 +78,7 @@ void main() {
   });
 
   test(
-    'equilíbrio: justo com no máximo 1 de diferença e dica para mover',
+    'equilíbrio: poucos exercícios aceitam 1 de diferença; dica para mover',
     () async {
       for (final (id, day) in [('a', 1), ('b', 1), ('c', 1), ('d', 2)]) {
         await repository.saveExercise(
@@ -105,6 +106,46 @@ void main() {
       expect(balance.suggestion, isNull);
     },
   );
+
+  test('exercícios do dia seguem a ordem de cadastro, não o nome', () async {
+    Exercise at(String id, String name, int minute) => Exercise(
+      id: id,
+      name: name,
+      muscleGroup: MuscleGroup.peito,
+      createdAt: DateTime(2026, 1, 1, 8, minute),
+      weekday: DateTime.monday,
+    );
+    await repository.saveExercise(at('c', 'Crossover na polia', 3));
+    await repository.saveExercise(at('a', 'Supino reto com barra', 0));
+    await repository.saveExercise(at('b', 'Supino inclinado', 1));
+    await vm.load();
+
+    expect(vm.dayPlan(DateTime.monday).exercises.map((e) => e.id), [
+      'a',
+      'b',
+      'c',
+    ]);
+  });
+
+  test('tolerância proporcional: metade da média, no mínimo 1', () {
+    // Divisão do usuário: 7/8/9/6/8 → média 7,6, aceita até 4 → justa.
+    const usuario = WeekBalance({1: 7, 2: 8, 3: 9, 4: 6, 5: 8});
+    expect(usuario.tolerance, 4);
+    expect(usuario.isBalanced, isTrue);
+
+    // Um dia vazio no meio de dias cheios continua desequilibrado.
+    const diaVazio = WeekBalance({1: 9, 2: 9, 3: 9, 4: 9, 5: 0});
+    expect(diaVazio.isBalanced, isFalse);
+    expect(
+      diaVazio.suggestion,
+      'Mova um exercício de Segunda (9) para Sexta (0).',
+    );
+
+    // Semana sem exercícios é trivialmente justa.
+    const vazia = WeekBalance({1: 0, 2: 0, 3: 0, 4: 0, 5: 0});
+    expect(vazia.tolerance, 1);
+    expect(vazia.isBalanced, isTrue);
+  });
 
   test('cadastrar já no dia escolhido e tirar do plano', () async {
     await vm.load();

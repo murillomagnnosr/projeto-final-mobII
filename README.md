@@ -29,7 +29,7 @@ por um servidor mock** (`tool/mock_server.dart`).
 
 ## Como rodar
 
-1. **Suba o servidor mock** (já vem com 10 exercícios distribuídos de segunda a sexta e 10 semanas de treinos):
+1. **Suba o servidor mock** (já vem com a divisão semanal de treino — 38 exercícios de segunda a sexta — e 10 semanas de histórico de exemplo):
 
    ```bash
    dart run tool/mock_server.dart
@@ -61,7 +61,7 @@ por um servidor mock** (`tool/mock_server.dart`).
 3. Testes e análise:
 
    ```bash
-   flutter test     # 102 testes: modelos, ViewModels, login, widgets, servidor mock e app ↔ servidor
+   flutter test     # 104 testes: modelos, ViewModels, login, widgets, servidor mock e app ↔ servidor
    flutter analyze
    ```
 
@@ -69,8 +69,19 @@ por um servidor mock** (`tool/mock_server.dart`).
 
 | Usuário | E-mail (também aceito) | Senha | Dados |
 |---|---|---|---|
-| `murillo` | `murillo@treino.dev` | `123456` | 10 exercícios (2 por dia, seg–sex) com 10 semanas de treinos |
+| `murillo` | `murillo@treino.dev` | `123456` | Divisão semanal (38 exercícios, seg–sex) com 10 semanas de histórico |
 | `admin` | `admin@treino.dev` | `123456` | conta vazia |
+
+**Divisão semanal** da conta `murillo` (só nomes, grupos e dias; as cargas do histórico são
+fictícias, para os gráficos terem dados):
+
+| Dia | Combinação | Exercícios (na ordem do treino) |
+|---|---|---|
+| Segunda | Peito + Tríceps | Supino reto com barra · Supino inclinado com halteres · Crucifixo na máquina (peck deck) · Crossover na polia · Tríceps testa · Tríceps corda · Tríceps francês com halter |
+| Terça | Costas + Bíceps | Puxada frontal aberta · Remada curvada com barra · Remada baixa na polia · Remada unilateral com halter · Pulldown com braços estendidos · Rosca direta com barra · Rosca alternada com halteres · Rosca martelo |
+| Quarta | Pernas | Agachamento livre · Leg press 45° · Cadeira extensora · Mesa flexora · Cadeira flexora · Stiff com halteres · Elevação pélvica · Panturrilha em pé · Panturrilha sentada |
+| Quinta | Ombros | Desenvolvimento com halteres · Elevação lateral com halteres · Elevação lateral na polia · Crucifixo inverso na máquina · Elevação frontal com halteres · Face pull na polia |
+| Sexta | Costas + Abdômen | Puxada frontal com pegada neutra · Remada cavalinho · Remada articulada · Pullover na polia · Abdominal na polia com corda · Elevação de pernas · Prancha abdominal · Abdominal bicicleta |
 
 O contrato da API (rotas, formatos, códigos de erro) está em [docs/api.md](docs/api.md).
 
@@ -84,13 +95,15 @@ O contrato da API (rotas, formatos, códigos de erro) está em [docs/api.md](doc
     login com o aviso "Sua sessão expirou";
   - cada conta tem os próprios exercícios e treinos.
 - **Semana de treino (segunda a sexta)** na aba Treinos: cada dia mostra a **combinação** de
-  exercícios (ex.: Segunda = Peito + Tríceps), os exercícios do dia e a data do último treino;
-  o dia de hoje fica destacado.
+  exercícios (ex.: Segunda = Peito + Tríceps), os exercícios do dia **na ordem do treino** (ordem
+  de cadastro) e a data do último treino; o dia de hoje fica destacado.
 - **Distribuição manual e justa**: cada exercício tem um dia (escolhido ao cadastrar/editar ou em
   ⋮ → **Mudar dia**). O cartão "Distribuição da semana" mostra quantos exercícios há em cada dia e
-  é **justa** quando a diferença entre o dia mais cheio e o mais vazio é de no máximo 1; se não for,
-  sugere a troca (ex.: "Mova um exercício de Sexta (3) para Quarta (1)"). Ao cadastrar, o dia já
-  vem sugerido no mais vazio e cada opção mostra quantos exercícios o dia já tem.
+  é **justa** quando a diferença entre o dia mais cheio e o mais vazio cabe na tolerância de
+  **metade da média de exercícios por dia** (mínimo 1). Ex.: a divisão 7/8/9/6/8 tem média 7,6 →
+  tolerância 4 → justa; um dia vazio no meio de dias cheios não é. Se não for justa, sugere a
+  troca (ex.: "Mova um exercício de Sexta (3) para Quarta (1)"). Ao cadastrar, o dia já vem
+  sugerido no mais vazio e cada opção mostra quantos exercícios o dia já tem.
 - **Registro por dia da semana** (não mais por exercício/grupo): abra o dia → **Registrar treino**
   → uma tela com todos os exercícios do dia.
   - Data padrão = a data mais recente daquele dia da semana; o calendário só deixa escolher o

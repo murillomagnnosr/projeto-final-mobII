@@ -148,7 +148,7 @@ void main() {
     expect(status, 200);
     final names = (body as List).map((e) => e['name']).toList();
     expect(names, hasLength(seedExerciseCount));
-    expect(names.first, 'Abdominal na polia');
+    expect(names.first, 'Abdominal bicicleta');
     expect(server.logCount, seedExerciseCount * seedWeeks);
   });
 
@@ -166,28 +166,50 @@ void main() {
     );
   });
 
-  test(
-    'seed distribui os exercícios de forma justa de segunda a sexta',
-    () async {
-      final (_, body) = await call('GET', '/exercises');
-      final perDay = <int, int>{};
-      for (final e in body as List) {
-        perDay.update(e['weekday'] as int, (n) => n + 1, ifAbsent: () => 1);
-      }
-      expect(perDay.keys.toSet(), {1, 2, 3, 4, 5});
-      expect(perDay.values.toSet(), {2}, reason: '2 exercícios por dia');
+  test('seed segue a divisão semanal: grupos e quantidade por dia', () async {
+    final (_, body) = await call('GET', '/exercises');
+    final perDay = <int, int>{};
+    final groupsPerDay = <int, Set<String>>{};
+    for (final e in body as List) {
+      final day = e['weekday'] as int;
+      perDay.update(day, (n) => n + 1, ifAbsent: () => 1);
+      groupsPerDay.putIfAbsent(day, () => {}).add(e['muscleGroup'] as String);
+    }
+    expect(perDay, {1: 7, 2: 8, 3: 9, 4: 6, 5: 8});
+    expect(groupsPerDay, {
+      1: {'peito', 'triceps'},
+      2: {'costas', 'biceps'},
+      3: {'pernas'},
+      4: {'ombros'},
+      5: {'costas', 'abdomen'},
+    });
 
-      // Cada treino do seed cai no dia da semana do seu exercício.
-      final (_, logs) = await call('GET', '/logs');
-      final dayOf = {
-        for (final e in body) e['id'] as String: e['weekday'] as int,
-      };
-      for (final log in logs as List) {
-        final date = DateTime.parse(log['date'] as String);
-        expect(date.weekday, dayOf[log['exerciseId']]);
-      }
-    },
-  );
+    // Na ordem de cadastro, segunda segue a ordem do treino do usuário.
+    final monday = (body).where((e) => e['weekday'] == 1).toList()
+      ..sort(
+        (a, b) =>
+            (a['createdAt'] as String).compareTo(b['createdAt'] as String),
+      );
+    expect(monday.map((e) => e['name']), [
+      'Supino reto com barra',
+      'Supino inclinado com halteres',
+      'Crucifixo na máquina (peck deck)',
+      'Crossover na polia',
+      'Tríceps testa',
+      'Tríceps corda',
+      'Tríceps francês com halter',
+    ]);
+
+    // Cada treino do seed cai no dia da semana do seu exercício.
+    final (_, logs) = await call('GET', '/logs');
+    final dayOf = {
+      for (final e in body) e['id'] as String: e['weekday'] as int,
+    };
+    for (final log in logs as List) {
+      final date = DateTime.parse(log['date'] as String);
+      expect(date.weekday, dayOf[log['exerciseId']]);
+    }
+  });
 
   test(
     'PUT /exercises aceita dia de 1 a 5 ou null; outros valores 400',
@@ -214,24 +236,24 @@ void main() {
   );
 
   test('PUT /exercises/{id} cria (201) e depois atualiza (200)', () async {
-    final body = {'name': ' Cadeira extensora ', 'muscleGroup': 'pernas'};
+    final body = {'name': ' Hack machine ', 'muscleGroup': 'pernas'};
     final (created, saved) = await call('PUT', '/exercises/novo', body);
     expect(created, 201);
-    expect(saved['name'], 'Cadeira extensora');
+    expect(saved['name'], 'Hack machine');
     expect(saved['id'], 'novo');
 
     final (updated, _) = await call('PUT', '/exercises/novo', {
-      'name': 'Cadeira extensora 45°',
+      'name': 'Hack machine 45°',
       'muscleGroup': 'pernas',
     });
     expect(updated, 200);
     final (_, one) = await call('GET', '/exercises/novo');
-    expect(one['name'], 'Cadeira extensora 45°');
+    expect(one['name'], 'Hack machine 45°');
   });
 
   test('valida exercício: nome duplicado 409, campos inválidos 400', () async {
     final (dup, dupBody) = await call('PUT', '/exercises/x', {
-      'name': 'SUPINO RETO',
+      'name': 'SUPINO RETO COM BARRA',
       'muscleGroup': 'peito',
     });
     expect(dup, 409);

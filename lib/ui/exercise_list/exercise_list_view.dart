@@ -220,7 +220,9 @@ class _BalanceCard extends StatelessWidget {
       ),
       title: 'Distribuição da semana',
       subtitle: balanced
-          ? 'Justa: no máximo 1 exercício de diferença entre os dias.'
+          ? 'Justa: diferença de até ${balance.tolerance} '
+                '${balance.tolerance == 1 ? 'exercício' : 'exercícios'} entre o '
+                'dia mais cheio e o mais vazio.'
           : balance.suggestion,
       child: Wrap(
         spacing: DsSpacing.xs,

@@ -20,7 +20,7 @@ Para outro endereço: `flutter run --dart-define=API_BASE_URL=http://IP:PORTA`.
 
 | Usuário | E-mail | Senha | Dados iniciais |
 |---|---|---|---|
-| `murillo` | `murillo@treino.dev` | `123456` | 10 exercícios, 2 por dia de segunda a sexta, com 10 semanas de treinos (`tool/mock_server/seed.dart`) |
+| `murillo` | `murillo@treino.dev` | `123456` | Divisão semanal: 38 exercícios de segunda a sexta, com 10 semanas de histórico (`tool/mock_server/seed.dart`) |
 | `admin` | `admin@treino.dev` | `123456` | vazia |
 
 Cada usuário só enxerga e altera os próprios exercícios e treinos. As rotas de dados exigem o
