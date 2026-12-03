@@ -377,6 +377,15 @@ class MockServer {
         'Grupo muscular inválido. Use: ${muscleGroups.join(', ')}.',
       );
     }
+    final weekday = body['weekday'];
+    if (weekday != null &&
+        (weekday is! int || !trainingWeekdays.contains(weekday))) {
+      throw const _ApiError(
+        400,
+        'validation',
+        'Dia da semana inválido. Use 1 (segunda) a 5 (sexta) ou null.',
+      );
+    }
     final createdAt =
         _parseDate(body['createdAt']) ??
         _parseDate(data.exercises[id]?['createdAt']) ??
@@ -385,6 +394,7 @@ class MockServer {
       'id': id,
       'name': name,
       'muscleGroup': group,
+      'weekday': weekday,
       'createdAt': createdAt.toIso8601String(),
     };
   }

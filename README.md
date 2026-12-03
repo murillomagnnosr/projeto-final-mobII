@@ -7,25 +7,29 @@ por um servidor mock** (`tool/mock_server.dart`).
 
 ## Telas
 
-| Login | Senha errada | Lista (logada) | Aba Perfil | Sessão expirada |
+| Semana (seg–sex) | Dia: combinação | Registro do dia | Mudar dia (manual) | Distribuição desequilibrada |
 |---|---|---|---|---|
-| ![Login](docs/screenshots/01-login.png) | ![Erro](docs/screenshots/01b-login-erro.png) | ![Lista](docs/screenshots/02-lista.png) | ![Perfil](docs/screenshots/13-perfil.png) | ![Expirada](docs/screenshots/09-sessao-expirada.png) |
+| ![Semana](docs/screenshots/17-semana.png) | ![Dia](docs/screenshots/18-dia.png) | ![Registro do dia](docs/screenshots/19-registro-dia.png) | ![Mudar dia](docs/screenshots/20-mudar-dia.png) | ![Desequilibrada](docs/screenshots/21-desequilibrada.png) |
 
-| Evolução (carga máx.) | Evolução (volume) | Registrar treino | Outra conta (vazia) | Servidor fora do ar |
+| Login | Senha errada | Aba Perfil | Sessão expirada | Outra conta (vazia) |
 |---|---|---|---|---|
-| ![Carga](docs/screenshots/03-detalhe-carga.png) | ![Volume](docs/screenshots/04-detalhe-volume.png) | ![Registrar](docs/screenshots/05-registrar-treino.png) | ![Admin](docs/screenshots/08-admin-vazio.png) | ![Sem servidor](docs/screenshots/06-sem-servidor.png) |
+| ![Login](docs/screenshots/01-login.png) | ![Erro](docs/screenshots/01b-login-erro.png) | ![Perfil](docs/screenshots/13-perfil.png) | ![Expirada](docs/screenshots/09-sessao-expirada.png) | ![Admin](docs/screenshots/08-admin-vazio.png) |
+
+| Evolução (carga máx.) | Evolução (volume) | Servidor fora do ar |
+|---|---|---|
+| ![Carga](docs/screenshots/03-detalhe-carga.png) | ![Volume](docs/screenshots/04-detalhe-volume.png) | ![Sem servidor](docs/screenshots/06-sem-servidor.png) |
 
 | Aba Recordes | Modo escuro (DS) | Recordes no escuro | Detalhe: Voltar, Início e Sair | Confirmação do Sair | Voltar na aba Recordes |
 |---|---|---|---|---|---|
 | ![Recordes](docs/screenshots/12-recordes.png) | ![Escuro](docs/screenshots/10-modo-escuro.png) | ![Recordes escuro](docs/screenshots/12b-recordes-escuro.png) | ![Navegação](docs/screenshots/14-detalhe-navegacao.png) | ![Sair](docs/screenshots/15-sair-confirmar.png) | ![Voltar](docs/screenshots/16-recordes-voltar.png) |
 
-| Validação no login (`DsTextField`) | Nome duplicado (`DsTextField`) | Série inválida (`DsTextField`) |
+| Validação no login (`DsTextField`) | Nome duplicado (`DsTextField`) | Série inválida — corrigir treino (`DsTextField`) |
 |---|---|---|
 | ![Validação](docs/screenshots/01c-login-validacao.png) | ![Duplicado](docs/screenshots/11-novo-exercicio.png) | ![Série](docs/screenshots/05b-registrar-erro.png) |
 
 ## Como rodar
 
-1. **Suba o servidor mock** (já vem com 5 exercícios e 10 semanas de treinos):
+1. **Suba o servidor mock** (já vem com 10 exercícios distribuídos de segunda a sexta e 10 semanas de treinos):
 
    ```bash
    dart run tool/mock_server.dart
@@ -57,7 +61,7 @@ por um servidor mock** (`tool/mock_server.dart`).
 3. Testes e análise:
 
    ```bash
-   flutter test     # 90 testes: modelos, ViewModels, login, widgets, servidor mock e app ↔ servidor
+   flutter test     # 102 testes: modelos, ViewModels, login, widgets, servidor mock e app ↔ servidor
    flutter analyze
    ```
 
@@ -65,7 +69,7 @@ por um servidor mock** (`tool/mock_server.dart`).
 
 | Usuário | E-mail (também aceito) | Senha | Dados |
 |---|---|---|---|
-| `murillo` | `murillo@treino.dev` | `123456` | 5 exercícios com 10 semanas de treinos |
+| `murillo` | `murillo@treino.dev` | `123456` | 10 exercícios (2 por dia, seg–sex) com 10 semanas de treinos |
 | `admin` | `admin@treino.dev` | `123456` | conta vazia |
 
 O contrato da API (rotas, formatos, códigos de erro) está em [docs/api.md](docs/api.md).
@@ -79,15 +83,28 @@ O contrato da API (rotas, formatos, códigos de erro) está em [docs/api.md](doc
   - se o servidor recusar o token (ex.: foi reiniciado), o app fecha as telas abertas e volta ao
     login com o aviso "Sua sessão expirou";
   - cada conta tem os próprios exercícios e treinos.
-- Cadastro de exercícios com grupo muscular (criar, editar, excluir).
-- Registro de treinos por exercício: data, várias séries (repetições × carga) e observações.
-  - Novo registro já vem preenchido com as séries do último treino.
-  - Aceita carga com vírgula (`62,5`), mostra o volume total ao vivo e valida os campos.
+- **Semana de treino (segunda a sexta)** na aba Treinos: cada dia mostra a **combinação** de
+  exercícios (ex.: Segunda = Peito + Tríceps), os exercícios do dia e a data do último treino;
+  o dia de hoje fica destacado.
+- **Distribuição manual e justa**: cada exercício tem um dia (escolhido ao cadastrar/editar ou em
+  ⋮ → **Mudar dia**). O cartão "Distribuição da semana" mostra quantos exercícios há em cada dia e
+  é **justa** quando a diferença entre o dia mais cheio e o mais vazio é de no máximo 1; se não for,
+  sugere a troca (ex.: "Mova um exercício de Sexta (3) para Quarta (1)"). Ao cadastrar, o dia já
+  vem sugerido no mais vazio e cada opção mostra quantos exercícios o dia já tem.
+- **Registro por dia da semana** (não mais por exercício/grupo): abra o dia → **Registrar treino**
+  → uma tela com todos os exercícios do dia.
+  - Data padrão = a data mais recente daquele dia da semana; o calendário só deixa escolher o
+    mesmo dia da semana, até hoje.
+  - Cada exercício tem a caixa "feito hoje" (desmarcado não é salvo) e vem preenchido com as
+    séries do último treino; aceita carga com vírgula (`62,5`) e mostra o volume ao vivo.
+  - Ao salvar, cada exercício feito vira um registro com a mesma data — por isso cada exercício
+    continua com seu gráfico de evolução.
+- Cadastro de exercícios com grupo muscular e dia (criar, editar, mudar de dia, excluir).
 - Tela do exercício com:
   - **Gráfico de evolução** (fl_chart) com 4 métricas: carga máxima, 1RM estimado (Epley), volume e repetições — toque no ponto para ver data e valor.
   - Recorde pessoal, número de treinos e evolução percentual do primeiro ao último treino.
-  - Histórico com destaque do recorde; arraste para excluir (com "Desfazer"), toque para editar.
-- Lista inicial com resumo, filtro por grupo muscular e tendência da carga (↑/↓) em relação ao treino anterior.
+  - Histórico com destaque do recorde; arraste para excluir (com "Desfazer"), toque para corrigir.
+  - Mostra em que dia da semana o exercício é treinado.
 - Navegação por abas (`DsNavigationBar`): **Treinos**, **Recordes** (exercício que mais evoluiu e ranking com recorde e evolução % de cada um) e **Perfil** (conta, resumo do diário, grupo muscular mais treinado e sair). As três abas compartilham o mesmo ViewModel.
 - Botões de navegação em todas as telas logadas:
   - **Voltar** (seta à esquerda): nas telas internas fecha a tela; nas abas Recordes e Perfil volta
@@ -151,7 +168,7 @@ View (Widgets) ──observa──▶ ViewModel (ChangeNotifier) ──usa──
 lib/
 ├── main.dart                     # ApiClient + AuthSession + RemoteWorkoutRepository
 ├── app.dart                      # MaterialApp, tema, pt-BR, Providers raiz
-├── core/                         # BaseViewModel, formatadores, validadores, tipos
+├── core/                         # BaseViewModel, formatadores, validadores, tipos, dias da semana
 ├── data/
 │   ├── api/                      # ApiClient (token Bearer), ApiException, ApiConfig (URL base)
 │   ├── auth/                     # AuthRepository, AuthSession, SessionStorage
@@ -163,9 +180,10 @@ lib/
     ├── navigation/               # AppNavigation (aba aberta, Início) + botões Voltar/Início/Sair
     ├── records/                  # aba Recordes (ranking de evolução)
     ├── profile/                  # aba Perfil (conta, resumo, sair)
-    ├── exercise_list/            # aba Treinos (lista de exercícios)
+    ├── exercise_list/            # aba Treinos: semana, equilíbrio, ações de exercício
+    ├── day_workout/              # tela do dia + registro do treino do dia (DayWorkoutFormViewModel)
     ├── exercise_detail/          # gráfico + histórico (widgets/progress_chart.dart)
-    ├── training_log_form/        # registrar/editar séries e cargas
+    ├── training_log_form/        # corrigir um treino já registrado
     └── shared/                   # tema, diálogos, estado vazio, faixa de erro
 tool/
 ├── mock_server.dart              # ponto de entrada: dart run tool/mock_server.dart

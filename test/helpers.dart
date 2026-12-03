@@ -42,11 +42,13 @@ Exercise exercise(
   String id,
   String name, [
   MuscleGroup group = MuscleGroup.peito,
+  int? weekday,
 ]) => Exercise(
   id: id,
   name: name,
   muscleGroup: group,
   createdAt: DateTime(2026, 1, 1),
+  weekday: weekday,
 );
 
 TrainingLog log(

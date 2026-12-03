@@ -20,7 +20,7 @@ Para outro endereço: `flutter run --dart-define=API_BASE_URL=http://IP:PORTA`.
 
 | Usuário | E-mail | Senha | Dados iniciais |
 |---|---|---|---|
-| `murillo` | `murillo@treino.dev` | `123456` | 5 exercícios com 10 semanas de treinos (`tool/mock_server/seed.dart`) |
+| `murillo` | `murillo@treino.dev` | `123456` | 10 exercícios, 2 por dia de segunda a sexta, com 10 semanas de treinos (`tool/mock_server/seed.dart`) |
 | `admin` | `admin@treino.dev` | `123456` | vazia |
 
 Cada usuário só enxerga e altera os próprios exercícios e treinos. As rotas de dados exigem o
@@ -41,10 +41,14 @@ os dados ao seed.
 ### Exercise
 
 ```json
-{ "id": "ex-1", "name": "Supino reto", "muscleGroup": "peito", "createdAt": "2026-09-18T00:00:00.000" }
+{ "id": "ex-1", "name": "Supino reto", "muscleGroup": "peito", "weekday": 1, "createdAt": "2026-09-18T00:00:00.000" }
 ```
 
 `muscleGroup`: `peito`, `costas`, `pernas`, `ombros`, `biceps`, `triceps`, `abdomen`, `outro`.
+
+`weekday` (opcional): dia de treino do exercício, `1` (segunda) a `5` (sexta), ou `null` quando ainda
+não foi distribuído. Outros valores voltam **400** `validation`. Os treinos de um dia são
+registrados como um `TrainingLog` por exercício, todos com a mesma `date`.
 
 ### TrainingLog
 
@@ -75,7 +79,7 @@ Os ids são gerados pelo app (UUID) e enviados na URL: `PUT` cria (**201**) ou a
 | DELETE | `/logs/{id}` | 204 · 404 |
 | POST | `/dev/reset` | volta ao seed (`?empty=true` esvazia); mantém os tokens |
 
-Validação (400): nome de 1 a 40 caracteres; grupo muscular da lista acima; 1 a 20 séries;
+Validação (400): nome de 1 a 40 caracteres; grupo muscular da lista acima; `weekday` 1–5 ou null; 1 a 20 séries;
 repetições de 1 a 999; carga de 0 a 1000 kg; observações até 200 caracteres; data ISO-8601.
 
 ## Erros

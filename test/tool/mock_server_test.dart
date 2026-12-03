@@ -135,18 +135,21 @@ void main() {
       expect((await call('GET', '/exercises')).$2, hasLength(1));
 
       token = await login('murillo');
-      expect((await call('GET', '/exercises')).$2, hasLength(5));
+      expect(
+        (await call('GET', '/exercises')).$2,
+        hasLength(seedExerciseCount),
+      );
       expect((await call('DELETE', '/exercises/b1')).$1, 404);
     });
   });
 
-  test('começa com o seed: 5 exercícios em ordem alfabética', () async {
+  test('começa com o seed: exercícios em ordem alfabética', () async {
     final (status, body) = await call('GET', '/exercises');
     expect(status, 200);
     final names = (body as List).map((e) => e['name']).toList();
-    expect(names, hasLength(5));
-    expect(names.first, 'Agachamento livre');
-    expect(server.logCount, 5 * seedWeeks);
+    expect(names, hasLength(seedExerciseCount));
+    expect(names.first, 'Abdominal na polia');
+    expect(server.logCount, seedExerciseCount * seedWeeks);
   });
 
   test('GET /logs filtra por exercício e ordena por data', () async {
@@ -156,23 +159,74 @@ void main() {
     expect(logs, hasLength(seedWeeks));
     final dates = logs.map((l) => l['date'] as String).toList();
     expect(dates, [...dates]..sort());
-    expect(logs.last['date'], startsWith('2026-11-27'));
+    expect(
+      logs.last['date'],
+      startsWith('2026-11-23'),
+      reason: 'Supino é de segunda',
+    );
   });
 
+  test(
+    'seed distribui os exercícios de forma justa de segunda a sexta',
+    () async {
+      final (_, body) = await call('GET', '/exercises');
+      final perDay = <int, int>{};
+      for (final e in body as List) {
+        perDay.update(e['weekday'] as int, (n) => n + 1, ifAbsent: () => 1);
+      }
+      expect(perDay.keys.toSet(), {1, 2, 3, 4, 5});
+      expect(perDay.values.toSet(), {2}, reason: '2 exercícios por dia');
+
+      // Cada treino do seed cai no dia da semana do seu exercício.
+      final (_, logs) = await call('GET', '/logs');
+      final dayOf = {
+        for (final e in body) e['id'] as String: e['weekday'] as int,
+      };
+      for (final log in logs as List) {
+        final date = DateTime.parse(log['date'] as String);
+        expect(date.weekday, dayOf[log['exerciseId']]);
+      }
+    },
+  );
+
+  test(
+    'PUT /exercises aceita dia de 1 a 5 ou null; outros valores 400',
+    () async {
+      for (final weekday in [1, 5, null]) {
+        final (status, saved) = await call('PUT', '/exercises/d', {
+          'name': 'Prancha',
+          'muscleGroup': 'abdomen',
+          'weekday': weekday,
+        });
+        expect(status, anyOf(200, 201), reason: 'weekday $weekday');
+        expect(saved['weekday'], weekday);
+      }
+      for (final weekday in [0, 6, 7, 'seg']) {
+        final (status, body) = await call('PUT', '/exercises/d', {
+          'name': 'Prancha',
+          'muscleGroup': 'abdomen',
+          'weekday': weekday,
+        });
+        expect(status, 400, reason: 'weekday $weekday');
+        expect(errorCode(body), 'validation');
+      }
+    },
+  );
+
   test('PUT /exercises/{id} cria (201) e depois atualiza (200)', () async {
-    final body = {'name': ' Leg press ', 'muscleGroup': 'pernas'};
+    final body = {'name': ' Cadeira extensora ', 'muscleGroup': 'pernas'};
     final (created, saved) = await call('PUT', '/exercises/novo', body);
     expect(created, 201);
-    expect(saved['name'], 'Leg press');
+    expect(saved['name'], 'Cadeira extensora');
     expect(saved['id'], 'novo');
 
     final (updated, _) = await call('PUT', '/exercises/novo', {
-      'name': 'Leg press 45°',
+      'name': 'Cadeira extensora 45°',
       'muscleGroup': 'pernas',
     });
     expect(updated, 200);
     final (_, one) = await call('GET', '/exercises/novo');
-    expect(one['name'], 'Leg press 45°');
+    expect(one['name'], 'Cadeira extensora 45°');
   });
 
   test('valida exercício: nome duplicado 409, campos inválidos 400', () async {
@@ -282,7 +336,10 @@ void main() {
     final (_, empty) = await call('POST', '/dev/reset?empty=true');
     expect(empty, {'exercises': 0, 'logs': 0});
     final (_, seeded) = await call('POST', '/dev/reset');
-    expect(seeded, {'exercises': 5, 'logs': 5 * seedWeeks});
+    expect(seeded, {
+      'exercises': seedExerciseCount,
+      'logs': seedExerciseCount * seedWeeks,
+    });
   });
 
   group('opções de linha de comando', () {

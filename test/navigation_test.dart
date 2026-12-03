@@ -17,9 +17,11 @@ void main() {
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
     final repository = newRepository();
-    await repository.saveExercise(exercise('e1', 'Supino reto'));
     await repository.saveExercise(
-      exercise('e2', 'Rosca direta', MuscleGroup.biceps),
+      exercise('e1', 'Supino reto', MuscleGroup.peito, DateTime.monday),
+    );
+    await repository.saveExercise(
+      exercise('e2', 'Rosca direta', MuscleGroup.biceps, DateTime.tuesday),
     );
     await repository.saveLog(log('a', 'e1', DateTime(2026, 11, 1), [(8, 50)]));
     await repository.saveLog(log('b', 'e1', DateTime(2026, 11, 8), [(8, 60)]));
@@ -69,10 +71,10 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.text('Recordes'));
+    // Registro agora é pelo dia: Treinos → Segunda → Registrar treino.
+    await tester.tap(find.byKey(const ValueKey('day-1')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Supino reto').last);
-    await tester.pumpAndSettle();
+    expect(find.text('Exercícios do dia'), findsOneWidget);
     await tester.tap(find.text('Registrar treino'));
     await tester.pumpAndSettle();
     expect(find.text('Salvar treino'), findsOneWidget);
@@ -80,6 +82,7 @@ void main() {
     await tester.tap(find.byTooltip('Início'));
     await tester.pumpAndSettle();
     expect(find.text('Salvar treino'), findsNothing);
+    expect(find.text('Exercícios do dia'), findsNothing);
     expect(find.text('Gráfico de evolução'), findsNothing);
     expect(selectedTab(tester), AppNavigation.homeTab);
     expect(find.text('Olá, Murillo!'), findsOneWidget);

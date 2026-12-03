@@ -3,6 +3,7 @@ import 'package:design_system_ponto/design_system.dart';
 import 'package:diario_treinos/app.dart';
 import 'package:diario_treinos/data/api/api_client.dart';
 import 'package:diario_treinos/data/auth/auth_session.dart';
+import 'package:diario_treinos/data/models/muscle_group.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,7 +15,9 @@ void main() {
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
     final repository = newRepository();
-    await repository.saveExercise(exercise('e1', 'Supino reto'));
+    await repository.saveExercise(
+      exercise('e1', 'Supino reto', MuscleGroup.peito, DateTime.monday),
+    );
     final session = await newSession(signedIn: false);
     await tester.pumpWidget(
       DiarioTreinosApp(session: session, workoutRepository: repository),

@@ -7,6 +7,7 @@ class Exercise {
     required this.name,
     required this.muscleGroup,
     required this.createdAt,
+    this.weekday,
   });
 
   factory Exercise.fromJson(Map<String, dynamic> json) => Exercise(
@@ -14,6 +15,7 @@ class Exercise {
     name: json['name'] as String,
     muscleGroup: MuscleGroup.fromName(json['muscleGroup'] as String?),
     createdAt: DateTime.parse(json['createdAt'] as String),
+    weekday: (json['weekday'] as num?)?.toInt(),
   );
 
   final String id;
@@ -21,11 +23,21 @@ class Exercise {
   final MuscleGroup muscleGroup;
   final DateTime createdAt;
 
-  Exercise copyWith({String? name, MuscleGroup? muscleGroup}) => Exercise(
+  /// Dia da semana em que o exercício é treinado (1 = segunda … 5 = sexta,
+  /// como [DateTime.monday]); `null` enquanto não foi distribuído.
+  final int? weekday;
+
+  Exercise copyWith({
+    String? name,
+    MuscleGroup? muscleGroup,
+    int? weekday,
+    bool clearWeekday = false,
+  }) => Exercise(
     id: id,
     name: name ?? this.name,
     muscleGroup: muscleGroup ?? this.muscleGroup,
     createdAt: createdAt,
+    weekday: clearWeekday ? null : (weekday ?? this.weekday),
   );
 
   Map<String, dynamic> toJson() => {
@@ -33,6 +45,7 @@ class Exercise {
     'name': name,
     'muscleGroup': muscleGroup.name,
     'createdAt': createdAt.toIso8601String(),
+    'weekday': weekday,
   };
 
   @override
@@ -41,8 +54,9 @@ class Exercise {
       other.id == id &&
       other.name == name &&
       other.muscleGroup == muscleGroup &&
-      other.createdAt == createdAt;
+      other.createdAt == createdAt &&
+      other.weekday == weekday;
 
   @override
-  int get hashCode => Object.hash(id, name, muscleGroup, createdAt);
+  int get hashCode => Object.hash(id, name, muscleGroup, createdAt, weekday);
 }

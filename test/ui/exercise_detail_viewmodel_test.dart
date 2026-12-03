@@ -57,14 +57,15 @@ void main() {
 
   test('editar exercício valida nome duplicado', () async {
     expect(
-      await vm.updateExercise('remada', MuscleGroup.peito),
+      await vm.updateExercise('remada', MuscleGroup.peito, null),
       'Já existe um exercício com esse nome.',
     );
     expect(
-      await vm.updateExercise('Supino inclinado', MuscleGroup.peito),
+      await vm.updateExercise('Supino inclinado', MuscleGroup.peito, 1),
       isNull,
     );
     expect(vm.exercise.name, 'Supino inclinado');
+    expect(vm.exercise.weekday, 1, reason: 'o dia também é salvo');
     final saved = await repository.getExercises();
     expect(saved.map((e) => e.name), contains('Supino inclinado'));
   });

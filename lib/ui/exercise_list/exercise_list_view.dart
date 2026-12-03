@@ -2,17 +2,20 @@ import 'package:design_system_ponto/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/formatters.dart';
+import '../../core/weekdays.dart';
 import '../../data/auth/auth_session.dart';
 import '../../data/models/exercise.dart';
-import '../exercise_detail/exercise_detail_view.dart';
+import '../day_workout/day_view.dart';
 import '../navigation/nav_buttons.dart';
 import '../shared/empty_state.dart';
 import '../shared/error_banner.dart';
-import '../shared/exercise_form_dialog.dart';
+import 'exercise_actions.dart';
 import 'exercise_list_viewmodel.dart';
 import 'widgets/exercise_tile.dart';
 
-/// Aba "Treinos": lista de exercícios do diário. O ViewModel vem do
+/// Aba "Treinos": a semana de treino, de segunda a sexta. Cada dia mostra a
+/// combinação de exercícios; o registro é feito por dia. O ViewModel vem do
 /// `HomeShell`, compartilhado com as abas Recordes e Perfil.
 class ExerciseListView extends StatelessWidget {
   const ExerciseListView({super.key});
@@ -29,7 +32,7 @@ class ExerciseListView extends StatelessWidget {
       floatingActionButton: vm.summaries.isEmpty
           ? null
           : FloatingActionButton.extended(
-              onPressed: () => _addExercise(context),
+              onPressed: () => ExerciseActions.add(context, vm),
               icon: const Icon(Icons.add),
               label: const Text('Exercício'),
             ),
@@ -60,23 +63,23 @@ class ExerciseListView extends StatelessWidget {
     }
     if (vm.isEmpty) {
       return EmptyState(
-        icon: Icons.fitness_center,
-        title: 'Nenhum exercício ainda',
+        icon: Icons.calendar_month_outlined,
+        title: 'Monte sua semana de treino',
         message:
-            'Cadastre seus exercícios e registre séries e cargas '
-            'para acompanhar sua evolução.',
+            'Cadastre exercícios e distribua entre segunda e sexta. '
+            'Depois, registre o treino de cada dia.',
         actions: [
           DsButtonFactory.primary(
             label: 'Adicionar exercício',
             icon: Icons.add,
-            onPressed: () => _addExercise(context),
+            onPressed: () => ExerciseActions.add(context, vm),
             expanded: false,
           ),
         ],
       );
     }
 
-    final visible = vm.visibleSummaries;
+    final unassigned = vm.unassigned;
     return RefreshIndicator(
       onRefresh: vm.load,
       child: ListView(
@@ -97,68 +100,55 @@ class ExerciseListView extends StatelessWidget {
             logs: vm.totalLogs,
           ),
           const SizedBox(height: DsSpacing.sm),
-          if (vm.availableGroups.length > 1) ...[
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  ChoiceChip(
-                    label: const Text('Todos'),
-                    selected: vm.filter == null,
-                    onSelected: (_) => vm.selectFilter(null),
-                  ),
-                  for (final group in vm.availableGroups)
-                    Padding(
-                      padding: const EdgeInsets.only(left: DsSpacing.xs),
-                      child: ChoiceChip(
-                        label: Text(group.label),
-                        selected: vm.filter == group,
-                        onSelected: (_) => vm.selectFilter(group),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: DsSpacing.sm),
-          ],
-          for (final summary in visible) ...[
-            ExerciseTile(
-              key: ValueKey(summary.exercise.id),
-              summary: summary,
-              onTap: () => _openDetail(context, summary.exercise),
-              onDelete: () => _deleteExercise(context, summary.exercise),
+          _BalanceCard(balance: vm.balance, unassigned: unassigned.length),
+          const SizedBox(height: DsSpacing.lg),
+          Text(
+            'Semana de treino',
+            style: DsTypography.title.copyWith(color: context.ds.textPrimary),
+          ),
+          const SizedBox(height: DsSpacing.xs),
+          for (final plan in vm.week) ...[
+            _DayCard(
+              key: ValueKey('day-${plan.weekday}'),
+              plan: plan,
+              onOpen: () =>
+                  Navigator.of(context)
+                      .push(DayView.route(vm, plan.weekday))
+                      .then((_) => vm.load()),
+              onOpenExercise: (exercise) =>
+                  ExerciseActions.openDetail(context, vm, exercise),
             ),
             const SizedBox(height: DsSpacing.xs),
+          ],
+          if (unassigned.isNotEmpty) ...[
+            const SizedBox(height: DsSpacing.md),
+            Text(
+              'Sem dia definido',
+              style: DsTypography.title.copyWith(color: context.ds.textPrimary),
+            ),
+            Text(
+              'Escolha um dia (menu ⋮ → Mudar dia) para poder registrar.',
+              style: DsTypography.bodySmall.copyWith(
+                color: context.ds.textSecondary,
+              ),
+            ),
+            const SizedBox(height: DsSpacing.xs),
+            for (final summary in unassigned) ...[
+              ExerciseTile(
+                key: ValueKey(summary.exercise.id),
+                summary: summary,
+                onTap: () =>
+                    ExerciseActions.openDetail(context, vm, summary.exercise),
+                onMove: () => ExerciseActions.move(context, vm, summary),
+                onDelete: () =>
+                    ExerciseActions.delete(context, vm, summary.exercise),
+              ),
+              const SizedBox(height: DsSpacing.xs),
+            ],
           ],
         ],
       ),
     );
-  }
-
-  Future<void> _addExercise(BuildContext context) async {
-    final vm = context.read<ExerciseListViewModel>();
-    await showExerciseFormDialog(context, onSubmit: vm.addExercise);
-  }
-
-  Future<void> _openDetail(BuildContext context, Exercise exercise) async {
-    final vm = context.read<ExerciseListViewModel>();
-    await Navigator.of(context).push(ExerciseDetailView.route(exercise));
-    await vm.load();
-  }
-
-  Future<void> _deleteExercise(BuildContext context, Exercise exercise) async {
-    final vm = context.read<ExerciseListViewModel>();
-    final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showConfirmDialog(
-      context,
-      title: 'Excluir "${exercise.name}"?',
-      message: 'Todo o histórico de treinos deste exercício será apagado.',
-    );
-    if (!confirmed) return;
-    final error = await vm.deleteExercise(exercise.id);
-    if (error != null) {
-      messenger.showSnackBar(SnackBar(content: Text(error)));
-    }
   }
 }
 
@@ -207,6 +197,132 @@ class _OverviewCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Equilíbrio da distribuição: exercícios por dia e se está justa.
+class _BalanceCard extends StatelessWidget {
+  const _BalanceCard({required this.balance, required this.unassigned});
+
+  final WeekBalance balance;
+  final int unassigned;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ds;
+    final balanced = balance.isBalanced;
+    return DsCard(
+      key: const ValueKey('balance-card'),
+      leading: Icon(
+        balanced ? Icons.balance : Icons.warning_amber_rounded,
+        color: balanced ? c.success : c.warning,
+      ),
+      title: 'Distribuição da semana',
+      subtitle: balanced
+          ? 'Justa: no máximo 1 exercício de diferença entre os dias.'
+          : balance.suggestion,
+      child: Wrap(
+        spacing: DsSpacing.xs,
+        runSpacing: DsSpacing.xs,
+        children: [
+          DsStatusPill(
+            label: balanced ? 'Equilibrada' : 'Desequilibrada',
+            tone: balanced ? c.success : c.warning,
+            icon: balanced ? Icons.check_circle_outline : Icons.error_outline,
+          ),
+          for (final day in trainingWeekdays)
+            DsStatusPill(
+              label: '${weekdayShort(day)} ${balance.counts[day]}',
+              tone: switch (balance.counts[day]!) {
+                0 => c.textSecondary,
+                final n when !balanced && n == balance.busiestCount =>
+                  c.warning,
+                _ => c.accent,
+              },
+            ),
+          if (unassigned > 0)
+            DsStatusPill(
+              label: '$unassigned sem dia',
+              tone: c.danger,
+              icon: Icons.help_outline,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Um dia da semana: combinação de grupos, exercícios e último treino.
+class _DayCard extends StatelessWidget {
+  const _DayCard({
+    super.key,
+    required this.plan,
+    required this.onOpen,
+    required this.onOpenExercise,
+  });
+
+  final DayPlan plan;
+  final VoidCallback onOpen;
+  final ValueChanged<Exercise> onOpenExercise;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ds;
+    final last = plan.lastSession;
+    return DsCard(
+      onTap: onOpen,
+      highlighted: plan.isToday,
+      leading: Container(
+        width: 48,
+        height: 48,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: plan.isToday ? c.accent : c.accentSoft,
+          borderRadius: BorderRadius.circular(DsRadius.md),
+        ),
+        child: Text(
+          weekdayShort(plan.weekday),
+          style: DsTypography.label.copyWith(
+            color: plan.isToday ? c.textOnAccent : c.accent,
+          ),
+        ),
+      ),
+      title: plan.isToday ? '${plan.name} · hoje' : plan.name,
+      subtitle: plan.isEmpty ? 'Sem exercícios (descanso)' : plan.combination,
+      child: plan.isEmpty
+          ? Text(
+              'Toque para adicionar exercícios a este dia.',
+              style: DsTypography.bodySmall.copyWith(color: c.textSecondary),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: DsSpacing.xs,
+                  runSpacing: DsSpacing.xs,
+                  children: [
+                    for (final s in plan.summaries)
+                      InkWell(
+                        borderRadius: BorderRadius.circular(DsRadius.pill),
+                        onTap: () => onOpenExercise(s.exercise),
+                        child: DsStatusPill(
+                          label: s.exercise.name,
+                          tone: c.accent,
+                          icon: Icons.fitness_center,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: DsSpacing.xs),
+                Text(
+                  last == null
+                      ? 'Nenhum treino registrado ainda.'
+                      : 'Último treino: ${formatDate(last)}',
+                  style: DsTypography.caption.copyWith(color: c.textSecondary),
+                ),
+              ],
+            ),
     );
   }
 }

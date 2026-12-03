@@ -91,7 +91,7 @@ void main() {
 
   test('lê exercícios e treinos do seed do servidor', () async {
     final exercises = await repository.getExercises();
-    expect(exercises, hasLength(5));
+    expect(exercises, hasLength(seedExerciseCount));
     final supino = exercises.firstWhere((e) => e.name == 'Supino reto');
     expect(supino.muscleGroup, MuscleGroup.peito);
 
@@ -99,12 +99,15 @@ void main() {
     expect(logs, hasLength(seedWeeks));
     expect(logs.first.date.isBefore(logs.last.date), isTrue);
     expect(logs.last.maxWeight, 62.5);
-    expect(await repository.getLogs(), hasLength(5 * seedWeeks));
+    expect(
+      await repository.getLogs(),
+      hasLength(seedExerciseCount * seedWeeks),
+    );
   });
 
   test('cria, edita e exclui exercício e treino pela API', () async {
     await repository.saveExercise(
-      exercise('meu-id', 'Leg press', MuscleGroup.pernas),
+      exercise('meu-id', 'Cadeira extensora', MuscleGroup.pernas),
     );
     await repository.saveLog(
       log('treino-1', 'meu-id', DateTime(2026, 11, 20), [(12, 150), (10, 160)]),
@@ -121,7 +124,7 @@ void main() {
 
     await repository.deleteExercise('meu-id');
     final names = (await repository.getExercises()).map((e) => e.name);
-    expect(names, isNot(contains('Leg press')));
+    expect(names, isNot(contains('Cadeira extensora')));
   });
 
   test('erro de validação do servidor chega como ApiException', () async {

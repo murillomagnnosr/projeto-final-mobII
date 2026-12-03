@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/formatters.dart';
+import '../../core/weekdays.dart';
 import '../../data/models/exercise.dart';
 import '../../data/models/progress_metric.dart';
 import '../../data/models/training_log.dart';
@@ -59,11 +60,6 @@ class ExerciseDetailView extends StatelessWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(context),
-        icon: const Icon(Icons.add),
-        label: const Text('Registrar treino'),
-      ),
       body: vm.isLoading && !vm.hasLogs
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -80,6 +76,8 @@ class ExerciseDetailView extends StatelessWidget {
                     ErrorBanner(message: vm.error!, onRetry: vm.load),
                     const SizedBox(height: DsSpacing.sm),
                   ],
+                  _WeekdayCard(weekday: vm.exercise.weekday),
+                  const SizedBox(height: DsSpacing.sm),
                   _StatsRow(vm: vm),
                   const SizedBox(height: DsSpacing.sm),
                   _ChartCard(vm: vm),
@@ -97,8 +95,8 @@ class ExerciseDetailView extends StatelessWidget {
                         vertical: DsSpacing.lg,
                       ),
                       child: Text(
-                        'Nenhum treino registrado. Toque em "Registrar treino" '
-                        'para adicionar suas séries e cargas.',
+                        'Nenhum treino registrado. Os treinos são registrados '
+                        'pelo dia da semana, na aba Treinos.',
                         textAlign: TextAlign.center,
                         style: DsTypography.body.copyWith(
                           color: context.ds.textSecondary,
@@ -119,6 +117,8 @@ class ExerciseDetailView extends StatelessWidget {
     );
   }
 
+  /// Corrige um treino já registrado (novos treinos são registrados pelo dia
+  /// da semana, na aba Treinos).
   Future<void> _openForm(BuildContext context, {TrainingLog? initial}) async {
     final vm = context.read<ExerciseDetailViewModel>();
     final saved = await Navigator.of(context).push<bool>(
@@ -138,6 +138,7 @@ class ExerciseDetailView extends StatelessWidget {
       title: 'Editar exercício',
       initialName: vm.exercise.name,
       initialGroup: vm.exercise.muscleGroup,
+      initialWeekday: vm.exercise.weekday,
       onSubmit: vm.updateExercise,
     );
   }
@@ -158,6 +159,31 @@ class ExerciseDetailView extends StatelessWidget {
       return;
     }
     navigator.pop();
+  }
+}
+
+/// Em que dia da semana o exercício é treinado (e onde registrar).
+class _WeekdayCard extends StatelessWidget {
+  const _WeekdayCard({required this.weekday});
+
+  final int? weekday;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ds;
+    final hasDay = isTrainingWeekday(weekday);
+    return DsCard(
+      leading: Icon(
+        hasDay ? Icons.calendar_today : Icons.event_busy,
+        color: hasDay ? c.accent : c.warning,
+      ),
+      title: hasDay ? 'Treina na ${weekdayName(weekday!)}' : 'Sem dia definido',
+      subtitle: hasDay
+          ? 'Novos treinos: aba Treinos → ${weekdayName(weekday!)}. '
+                'Toque num treino do histórico para corrigir.'
+          : 'Escolha um dia em ⋮ → Editar exercício para poder registrar.',
+      child: const SizedBox.shrink(),
+    );
   }
 }
 

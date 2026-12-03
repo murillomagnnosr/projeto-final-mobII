@@ -50,18 +50,84 @@ void main() {
     expect(vm.totalLogs, 2);
   });
 
-  test('filtra por grupo muscular e limpa filtro inválido', () async {
-    await repository.saveExercise(exercise('e1', 'Supino', MuscleGroup.peito));
-    await repository.saveExercise(exercise('e2', 'Remada', MuscleGroup.costas));
+  test('semana de segunda a sexta com a combinação de cada dia', () async {
+    await repository.saveExercise(
+      exercise('e1', 'Supino', MuscleGroup.peito, DateTime.monday),
+    );
+    await repository.saveExercise(
+      exercise('e2', 'Tríceps', MuscleGroup.triceps, DateTime.monday),
+    );
+    await repository.saveExercise(
+      exercise('e3', 'Remada', MuscleGroup.costas, DateTime.tuesday),
+    );
+    await repository.saveExercise(exercise('e4', 'Prancha'));
+    await repository.saveLog(log('a', 'e1', DateTime(2026, 11, 23), [(8, 50)]));
     await vm.load();
 
-    expect(vm.availableGroups, [MuscleGroup.peito, MuscleGroup.costas]);
-    vm.selectFilter(MuscleGroup.costas);
-    expect(vm.visibleSummaries.map((s) => s.exercise.name), ['Remada']);
+    expect(vm.week.map((d) => d.weekday), [1, 2, 3, 4, 5]);
+    final monday = vm.dayPlan(DateTime.monday);
+    expect(monday.exercises.map((e) => e.name), ['Supino', 'Tríceps']);
+    expect(monday.combination, 'Peito + Tríceps');
+    expect(monday.lastSession, DateTime(2026, 11, 23));
+    expect(monday.lastLogs.keys, ['e1']);
+    expect(vm.dayPlan(DateTime.wednesday).isEmpty, isTrue);
+    expect(vm.unassigned.map((s) => s.exercise.name), ['Prancha']);
+    // O relógio do teste (27/11/2026) é uma sexta.
+    expect(vm.dayPlan(DateTime.friday).isToday, isTrue);
+  });
 
-    await vm.deleteExercise('e2');
-    expect(vm.filter, isNull);
-    expect(vm.visibleSummaries.map((s) => s.exercise.name), ['Supino']);
+  test(
+    'equilíbrio: justo com no máximo 1 de diferença e dica para mover',
+    () async {
+      for (final (id, day) in [('a', 1), ('b', 1), ('c', 1), ('d', 2)]) {
+        await repository.saveExercise(
+          exercise(id, 'Ex $id', MuscleGroup.peito, day),
+        );
+      }
+      await vm.load();
+
+      var balance = vm.balance;
+      expect(balance.counts, {1: 3, 2: 1, 3: 0, 4: 0, 5: 0});
+      expect(balance.isBalanced, isFalse);
+      expect(
+        balance.suggestion,
+        'Mova um exercício de Segunda (3) para Quarta (0).',
+      );
+      expect(vm.suggestedWeekday, DateTime.wednesday);
+
+      // Distribuição manual: um por dia fica justo.
+      await vm.moveExercise('a', DateTime.wednesday);
+      await vm.moveExercise('b', DateTime.thursday);
+      await vm.moveExercise('c', DateTime.friday);
+      balance = vm.balance;
+      expect(balance.counts, {1: 0, 2: 1, 3: 1, 4: 1, 5: 1});
+      expect(balance.isBalanced, isTrue);
+      expect(balance.suggestion, isNull);
+    },
+  );
+
+  test('cadastrar já no dia escolhido e tirar do plano', () async {
+    await vm.load();
+    expect(
+      await vm.addExercise('Leg press', MuscleGroup.pernas, weekday: 3),
+      isNull,
+    );
+    final created = vm.summaries.single.exercise;
+    expect(created.weekday, 3);
+
+    expect(await vm.moveExercise(created.id, null), isNull);
+    expect(vm.summaries.single.exercise.weekday, isNull);
+    expect(vm.unassigned, hasLength(1));
+
+    // Dia fora de segunda a sexta é tratado como "sem dia".
+    await vm.addExercise('Corrida', MuscleGroup.outro, weekday: 6);
+    expect(
+      vm.summaries
+          .firstWhere((s) => s.exercise.name == 'Corrida')
+          .exercise
+          .weekday,
+      isNull,
+    );
   });
 
   test('falha de rede vira mensagem de erro na tela', () async {

@@ -3,24 +3,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/validators.dart';
+import '../../core/weekdays.dart';
 import '../../data/models/muscle_group.dart';
 
 /// Callback que tenta salvar e devolve a mensagem de erro (ou `null`).
+/// [weekday] é o dia de treino escolhido (1 = segunda … 5 = sexta) ou null.
 typedef ExerciseSubmit = Future<String?> Function(
   String name,
   MuscleGroup group,
+  int? weekday,
 );
 
 /// Abre o diálogo de criação/edição de exercício.
 ///
 /// O diálogo só fecha quando [onSubmit] retorna `null`; a validação fica no
-/// ViewModel, o diálogo apenas exibe o erro.
+/// ViewModel, o diálogo apenas exibe o erro. [dayCounts] mostra quantos
+/// exercícios cada dia já tem, para a distribuição manual ficar justa.
 Future<bool> showExerciseFormDialog(
   BuildContext context, {
   required ExerciseSubmit onSubmit,
   String title = 'Novo exercício',
   String initialName = '',
   MuscleGroup initialGroup = MuscleGroup.peito,
+  int? initialWeekday,
+  Map<int, int> dayCounts = const {},
 }) async {
   final saved = await showDialog<bool>(
     context: context,
@@ -28,6 +34,8 @@ Future<bool> showExerciseFormDialog(
       title: title,
       initialName: initialName,
       initialGroup: initialGroup,
+      initialWeekday: initialWeekday,
+      dayCounts: dayCounts,
       onSubmit: onSubmit,
     ),
   );
@@ -39,12 +47,16 @@ class _ExerciseFormDialog extends StatefulWidget {
     required this.title,
     required this.initialName,
     required this.initialGroup,
+    required this.initialWeekday,
+    required this.dayCounts,
     required this.onSubmit,
   });
 
   final String title;
   final String initialName;
   final MuscleGroup initialGroup;
+  final int? initialWeekday;
+  final Map<int, int> dayCounts;
   final ExerciseSubmit onSubmit;
 
   @override
@@ -57,6 +69,7 @@ class _ExerciseFormDialogState extends State<_ExerciseFormDialog> {
   );
   final FocusNode _nameFocus = FocusNode();
   late MuscleGroup _group = widget.initialGroup;
+  late int? _weekday = widget.initialWeekday;
   String? _error;
   bool _saving = false;
 
@@ -78,7 +91,7 @@ class _ExerciseFormDialogState extends State<_ExerciseFormDialog> {
 
   Future<void> _submit() async {
     setState(() => _saving = true);
-    final error = await widget.onSubmit(_name.text, _group);
+    final error = await widget.onSubmit(_name.text, _group, _weekday);
     if (!mounted) return;
     if (error == null) {
       Navigator.of(context).pop(true);
@@ -130,6 +143,42 @@ class _ExerciseFormDialogState extends State<_ExerciseFormDialog> {
                     selected: group == _group,
                     onSelected: (_) => setState(() => _group = group),
                   ),
+              ],
+            ),
+            const SizedBox(height: DsSpacing.md),
+            Text(
+              'Dia de treino',
+              style: DsTypography.label.copyWith(color: context.ds.textPrimary),
+            ),
+            if (widget.dayCounts.isNotEmpty)
+              Text(
+                'Entre parênteses, quantos exercícios o dia já tem.',
+                style: DsTypography.caption.copyWith(
+                  color: context.ds.textSecondary,
+                ),
+              ),
+            const SizedBox(height: DsSpacing.xs),
+            Wrap(
+              spacing: DsSpacing.xs,
+              runSpacing: DsSpacing.xs,
+              children: [
+                for (final day in trainingWeekdays)
+                  ChoiceChip(
+                    key: ValueKey('weekday-$day'),
+                    label: Text(
+                      widget.dayCounts.containsKey(day)
+                          ? '${weekdayShort(day)} (${widget.dayCounts[day]})'
+                          : weekdayShort(day),
+                    ),
+                    selected: _weekday == day,
+                    onSelected: (_) => setState(() => _weekday = day),
+                  ),
+                ChoiceChip(
+                  key: const ValueKey('weekday-none'),
+                  label: const Text('Sem dia'),
+                  selected: _weekday == null,
+                  onSelected: (_) => setState(() => _weekday = null),
+                ),
               ],
             ),
           ],

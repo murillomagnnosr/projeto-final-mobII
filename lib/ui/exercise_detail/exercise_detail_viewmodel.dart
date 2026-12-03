@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import '../../core/base_view_model.dart';
 import '../../core/validators.dart';
+import '../../core/weekdays.dart';
 import '../../data/api/api_client.dart';
 import '../../data/models/exercise.dart';
 import '../../data/models/muscle_group.dart';
@@ -104,10 +105,24 @@ class ExerciseDetailViewModel extends BaseViewModel {
   ///
   /// Nome vazio/longo é checado aqui; nome duplicado é recusado pelo
   /// servidor (409), cuja mensagem é repassada.
-  Future<String?> updateExercise(String name, MuscleGroup group) async {
+  Future<String?> updateExercise(
+    String name,
+    MuscleGroup group,
+    int? weekday,
+  ) async {
     final validation = validateExerciseName(name, const []);
     if (validation != null) return validation;
-    final updated = _exercise.copyWith(name: name.trim(), muscleGroup: group);
+    final updated = isTrainingWeekday(weekday)
+        ? _exercise.copyWith(
+            name: name.trim(),
+            muscleGroup: group,
+            weekday: weekday,
+          )
+        : _exercise.copyWith(
+            name: name.trim(),
+            muscleGroup: group,
+            clearWeekday: true,
+          );
     try {
       await _repository.saveExercise(updated);
     } catch (e) {

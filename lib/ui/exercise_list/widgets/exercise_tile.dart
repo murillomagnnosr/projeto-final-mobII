@@ -12,11 +12,15 @@ class ExerciseTile extends StatelessWidget {
     required this.summary,
     required this.onTap,
     required this.onDelete,
+    this.onMove,
   });
 
   final ExerciseSummary summary;
   final VoidCallback onTap;
   final VoidCallback onDelete;
+
+  /// "Mudar dia" no menu (distribuição manual); oculto se null.
+  final VoidCallback? onMove;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +51,7 @@ class ExerciseTile extends StatelessWidget {
           Expanded(
             child: Text(
               last == null
-                  ? 'Toque para registrar o primeiro treino.'
+                  ? 'Nenhum treino registrado ainda.'
                   : 'Último: ${formatKg(last.maxWeight)} '
                         'em ${formatShortDate(last.date)}',
               style: DsTypography.bodySmall.copyWith(color: c.textSecondary),
@@ -65,9 +69,12 @@ class ExerciseTile extends StatelessWidget {
                 size: DsSizes.iconMd,
                 color: c.textSecondary,
               ),
-              onSelected: (_) => onDelete(),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'delete', child: Text('Excluir')),
+              onSelected: (action) =>
+                  action == 'move' ? onMove?.call() : onDelete(),
+              itemBuilder: (_) => [
+                if (onMove != null)
+                  const PopupMenuItem(value: 'move', child: Text('Mudar dia')),
+                const PopupMenuItem(value: 'delete', child: Text('Excluir')),
               ],
             ),
           ),
