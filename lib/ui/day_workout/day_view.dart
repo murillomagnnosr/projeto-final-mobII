@@ -7,6 +7,7 @@ import '../exercise_list/exercise_actions.dart';
 import '../exercise_list/exercise_list_viewmodel.dart';
 import '../exercise_list/widgets/exercise_tile.dart';
 import '../navigation/nav_buttons.dart';
+import '../shared/hero_banner.dart';
 import 'day_workout_form_view.dart';
 
 /// Tela de um dia da semana: a combinação de exercícios do dia, com
@@ -43,30 +44,47 @@ class DayView extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(DsSpacing.screenGutter),
         children: [
-          DsCard(
-            highlighted: plan.isToday,
-            leading: Icon(Icons.calendar_today, color: c.accent),
-            title: plan.isEmpty ? 'Dia de descanso' : plan.combination,
-            subtitle: last == null
-                ? 'Nenhum treino registrado neste dia ainda.'
-                : 'Último treino: ${formatDate(last)}',
-            child: Wrap(
-              spacing: DsSpacing.xs,
-              runSpacing: DsSpacing.xs,
+          HeroBanner(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                DsStatusPill(
-                  label:
-                      '${plan.summaries.length} '
-                      '${plan.summaries.length == 1 ? 'exercício' : 'exercícios'}',
-                  tone: c.accent,
-                  icon: Icons.list_alt,
-                ),
-                if (plan.isToday)
-                  DsStatusPill(
-                    label: 'Hoje',
-                    tone: c.highlight,
-                    icon: Icons.today,
+                Text(
+                  plan.isToday ? 'Treino de hoje' : 'Treino de ${plan.name}',
+                  style: DsTypography.caption.copyWith(
+                    color: HeroBanner.onColor.withValues(alpha: 0.85),
                   ),
+                ),
+                const SizedBox(height: DsSpacing.xxs),
+                Text(
+                  plan.isEmpty ? 'Dia de descanso' : plan.combination,
+                  style: DsTypography.headline.copyWith(
+                    color: HeroBanner.onColor,
+                  ),
+                ),
+                const SizedBox(height: DsSpacing.sm),
+                Wrap(
+                  spacing: DsSpacing.xs,
+                  runSpacing: DsSpacing.xs,
+                  children: [
+                    HeroPill(
+                      label:
+                          '${plan.summaries.length} '
+                          '${plan.summaries.length == 1 ? 'exercício' : 'exercícios'}',
+                      icon: Icons.list_alt,
+                    ),
+                    HeroPill(
+                      label: last == null
+                          ? 'Nenhum treino ainda'
+                          : 'Último: ${formatDate(last)}',
+                      icon: Icons.history,
+                    ),
+                    if (plan.status == DayStatus.done)
+                      const HeroPill(
+                        label: 'Feito nesta semana',
+                        icon: Icons.check_circle,
+                      ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -98,10 +116,11 @@ class DayView extends StatelessWidget {
                 style: DsTypography.body.copyWith(color: c.textSecondary),
               ),
             ),
-          for (final summary in plan.summaries) ...[
+          for (final (i, summary) in plan.summaries.indexed) ...[
             ExerciseTile(
               key: ValueKey(summary.exercise.id),
               summary: summary,
+              position: i + 1,
               onTap: () =>
                   ExerciseActions.openDetail(context, vm, summary.exercise),
               onMove: () => ExerciseActions.move(context, vm, summary),

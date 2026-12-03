@@ -13,6 +13,7 @@ class ExerciseTile extends StatelessWidget {
     required this.onTap,
     required this.onDelete,
     this.onMove,
+    this.position,
   });
 
   final ExerciseSummary summary;
@@ -21,6 +22,9 @@ class ExerciseTile extends StatelessWidget {
 
   /// "Mudar dia" no menu (distribuição manual); oculto se null.
   final VoidCallback? onMove;
+
+  /// Posição na ordem do treino do dia (1, 2…); sem ela, mostra a inicial.
+  final int? position;
 
   @override
   Widget build(BuildContext context) {
@@ -37,11 +41,13 @@ class ExerciseTile extends StatelessWidget {
       onTap: onTap,
       leading: CircleAvatar(
         radius: 20,
-        backgroundColor: c.accentSoft,
-        foregroundColor: c.accent,
+        backgroundColor: position == null ? c.accentSoft : c.accent,
+        foregroundColor: position == null ? c.accent : c.textOnAccent,
         child: Text(
-          exercise.name.characters.first.toUpperCase(),
-          style: DsTypography.subtitle.copyWith(color: c.accent),
+          position?.toString() ?? exercise.name.characters.first.toUpperCase(),
+          style: DsTypography.subtitle.copyWith(
+            color: position == null ? c.accent : c.textOnAccent,
+          ),
         ),
       ),
       title: exercise.name,

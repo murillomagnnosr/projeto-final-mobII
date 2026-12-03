@@ -8,8 +8,10 @@ import '../../data/auth/auth_session.dart';
 import '../../data/models/exercise.dart';
 import '../day_workout/day_view.dart';
 import '../navigation/nav_buttons.dart';
+import '../shared/day_status_pill.dart';
 import '../shared/empty_state.dart';
 import '../shared/error_banner.dart';
+import '../shared/hero_banner.dart';
 import 'exercise_actions.dart';
 import 'exercise_list_viewmodel.dart';
 import 'widgets/exercise_tile.dart';
@@ -79,7 +81,13 @@ class ExerciseListView extends StatelessWidget {
       );
     }
 
+    void openDay(int weekday) =>
+        Navigator.of(context)
+            .push(DayView.route(vm, weekday))
+            .then((_) => vm.load());
+
     final unassigned = vm.unassigned;
+    final c = context.ds;
     return RefreshIndicator(
       onRefresh: vm.load,
       child: ListView(
@@ -94,43 +102,58 @@ class ExerciseListView extends StatelessWidget {
             ErrorBanner(message: vm.error!, onRetry: vm.load),
             const SizedBox(height: DsSpacing.sm),
           ],
-          _OverviewCard(
+          _HeroCard(
             firstName: context.watch<AuthSession>().user?.firstName,
             exercises: vm.summaries.length,
             logs: vm.totalLogs,
+            plan: vm.nextPlan,
+            isWeekend: !isTrainingWeekday(vm.today.weekday),
+            onOpen: openDay,
+          ),
+          const SizedBox(height: DsSpacing.md),
+          _BalanceCard(
+            balance: vm.balance,
+            unassigned: unassigned.length,
+            todayWeekday: vm.today.weekday,
+          ),
+          const SizedBox(height: DsSpacing.lg),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Semana de treino',
+                  style: DsTypography.title.copyWith(color: c.textPrimary),
+                ),
+              ),
+              DsStatusPill(
+                label: '${vm.doneThisWeek}/${vm.trainingDays} feitos',
+                tone: vm.doneThisWeek == vm.trainingDays && vm.trainingDays > 0
+                    ? c.success
+                    : c.accent,
+                icon: Icons.flag_outlined,
+              ),
+            ],
           ),
           const SizedBox(height: DsSpacing.sm),
-          _BalanceCard(balance: vm.balance, unassigned: unassigned.length),
-          const SizedBox(height: DsSpacing.lg),
-          Text(
-            'Semana de treino',
-            style: DsTypography.title.copyWith(color: context.ds.textPrimary),
-          ),
-          const SizedBox(height: DsSpacing.xs),
           for (final plan in vm.week) ...[
             _DayCard(
               key: ValueKey('day-${plan.weekday}'),
               plan: plan,
-              onOpen: () =>
-                  Navigator.of(context)
-                      .push(DayView.route(vm, plan.weekday))
-                      .then((_) => vm.load()),
+              onOpen: () => openDay(plan.weekday),
               onOpenExercise: (exercise) =>
                   ExerciseActions.openDetail(context, vm, exercise),
             ),
-            const SizedBox(height: DsSpacing.xs),
+            const SizedBox(height: DsSpacing.sm),
           ],
           if (unassigned.isNotEmpty) ...[
             const SizedBox(height: DsSpacing.md),
             Text(
               'Sem dia definido',
-              style: DsTypography.title.copyWith(color: context.ds.textPrimary),
+              style: DsTypography.title.copyWith(color: c.textPrimary),
             ),
             Text(
               'Escolha um dia (menu ⋮ → Mudar dia) para poder registrar.',
-              style: DsTypography.bodySmall.copyWith(
-                color: context.ds.textSecondary,
-              ),
+              style: DsTypography.bodySmall.copyWith(color: c.textSecondary),
             ),
             const SizedBox(height: DsSpacing.xs),
             for (final summary in unassigned) ...[
@@ -152,66 +175,153 @@ class ExerciseListView extends StatelessWidget {
   }
 }
 
-/// Cabeçalho da lista: saudação e totais (`DsCard` + `DsStatusPill`).
-class _OverviewCard extends StatelessWidget {
-  const _OverviewCard({
+/// Destaque do topo: saudação, totais e o treino de hoje (ou o próximo).
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({
     required this.firstName,
     required this.exercises,
     required this.logs,
+    required this.plan,
+    required this.isWeekend,
+    required this.onOpen,
   });
 
   final String? firstName;
   final int exercises;
   final int logs;
+  final DayPlan plan;
+  final bool isWeekend;
+  final ValueChanged<int> onOpen;
 
   @override
   Widget build(BuildContext context) {
     final c = context.ds;
-    return DsCard(
-      highlighted: true,
-      leading: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: c.accentSoft,
-          borderRadius: BorderRadius.circular(DsRadius.md),
-        ),
-        child: Icon(Icons.fitness_center, color: c.accent),
-      ),
-      title: firstName == null ? 'Seu diário' : 'Olá, $firstName!',
-      subtitle: 'Seu diário de treinos',
-      child: Wrap(
-        spacing: DsSpacing.xs,
-        runSpacing: DsSpacing.xs,
+    final done = plan.status == DayStatus.done;
+    final heading = isWeekend
+        ? 'Fim de semana · próximo: ${plan.name}'
+        : 'Treino de hoje · ${plan.name}';
+    return HeroBanner(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DsStatusPill(
-            label: '$exercises ${exercises == 1 ? 'exercício' : 'exercícios'}',
-            tone: c.accent,
-            icon: Icons.list_alt,
+          Text(
+            firstName == null ? 'Seu diário' : 'Olá, $firstName!',
+            style: DsTypography.headline.copyWith(color: HeroBanner.onColor),
           ),
-          DsStatusPill(
-            label:
-                '$logs ${logs == 1 ? 'treino registrado' : 'treinos registrados'}',
-            tone: c.highlight,
-            icon: Icons.event_available,
+          const SizedBox(height: DsSpacing.xs),
+          Wrap(
+            spacing: DsSpacing.xs,
+            runSpacing: DsSpacing.xs,
+            children: [
+              HeroPill(
+                label:
+                    '$exercises ${exercises == 1 ? 'exercício' : 'exercícios'}',
+                icon: Icons.list_alt,
+              ),
+              HeroPill(
+                label:
+                    '$logs ${logs == 1 ? 'treino registrado' : 'treinos registrados'}',
+                icon: Icons.event_available,
+              ),
+            ],
           ),
+          const SizedBox(height: DsSpacing.md),
+          Container(
+            padding: const EdgeInsets.all(DsSpacing.md),
+            decoration: BoxDecoration(
+              color: HeroBanner.glass(0.14),
+              borderRadius: BorderRadius.circular(DsRadius.md),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: HeroBanner.onColor,
+                    borderRadius: BorderRadius.circular(DsRadius.md),
+                  ),
+                  child: Text(
+                    weekdayShort(plan.weekday),
+                    style: DsTypography.label.copyWith(color: c.accent),
+                  ),
+                ),
+                const SizedBox(width: DsSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        heading,
+                        style: DsTypography.caption.copyWith(
+                          color: HeroBanner.onColor.withValues(alpha: 0.85),
+                        ),
+                      ),
+                      Text(
+                        plan.isEmpty ? 'Descanso' : plan.combination,
+                        style: DsTypography.subtitle.copyWith(
+                          color: HeroBanner.onColor,
+                        ),
+                      ),
+                      if (!plan.isEmpty)
+                        Text(
+                          done
+                              ? 'Feito nesta semana ✓'
+                              : '${plan.summaries.length} exercícios',
+                          style: DsTypography.bodySmall.copyWith(
+                            color: HeroBanner.onColor.withValues(alpha: 0.85),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!plan.isEmpty) ...[
+            const SizedBox(height: DsSpacing.md),
+            SizedBox(
+              width: double.infinity,
+              height: DsSizes.buttonHeight,
+              child: FilledButton.icon(
+                key: const ValueKey('hero-open-day'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: HeroBanner.onColor,
+                  foregroundColor: DsColors.tideDeep,
+                  shape: const StadiumBorder(),
+                  textStyle: DsTypography.label,
+                ),
+                onPressed: () => onOpen(plan.weekday),
+                icon: Icon(done ? Icons.visibility : Icons.play_arrow),
+                label: Text(done ? 'Ver treino do dia' : 'Treinar agora'),
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-/// Equilíbrio da distribuição: exercícios por dia e se está justa.
+/// Equilíbrio da distribuição: barras com os exercícios de cada dia.
 class _BalanceCard extends StatelessWidget {
-  const _BalanceCard({required this.balance, required this.unassigned});
+  const _BalanceCard({
+    required this.balance,
+    required this.unassigned,
+    required this.todayWeekday,
+  });
 
   final WeekBalance balance;
   final int unassigned;
+  final int todayWeekday;
 
   @override
   Widget build(BuildContext context) {
     final c = context.ds;
     final balanced = balance.isBalanced;
+    final max = balance.busiestCount == 0 ? 1 : balance.busiestCount;
+    const barArea = 64.0;
     return DsCard(
       key: const ValueKey('balance-card'),
       leading: Icon(
@@ -224,38 +334,116 @@ class _BalanceCard extends StatelessWidget {
                 '${balance.tolerance == 1 ? 'exercício' : 'exercícios'} entre o '
                 'dia mais cheio e o mais vazio.'
           : balance.suggestion,
-      child: Wrap(
-        spacing: DsSpacing.xs,
-        runSpacing: DsSpacing.xs,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DsStatusPill(
-            label: balanced ? 'Equilibrada' : 'Desequilibrada',
-            tone: balanced ? c.success : c.warning,
-            icon: balanced ? Icons.check_circle_outline : Icons.error_outline,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final day in trainingWeekdays)
+                Expanded(
+                  child: _Bar(
+                    label: weekdayShort(day),
+                    count: balance.counts[day]!,
+                    height: barArea * balance.counts[day]! / max,
+                    color: switch (balance.counts[day]!) {
+                      0 => c.disabled,
+                      final n when !balanced && n == balance.busiestCount =>
+                        c.warning,
+                      _ => day == todayWeekday ? c.highlight : c.accent,
+                    },
+                    maxHeight: barArea,
+                  ),
+                ),
+            ],
           ),
-          for (final day in trainingWeekdays)
-            DsStatusPill(
-              label: '${weekdayShort(day)} ${balance.counts[day]}',
-              tone: switch (balance.counts[day]!) {
-                0 => c.textSecondary,
-                final n when !balanced && n == balance.busiestCount =>
-                  c.warning,
-                _ => c.accent,
-              },
-            ),
-          if (unassigned > 0)
-            DsStatusPill(
-              label: '$unassigned sem dia',
-              tone: c.danger,
-              icon: Icons.help_outline,
-            ),
+          const SizedBox(height: DsSpacing.sm),
+          Wrap(
+            spacing: DsSpacing.xs,
+            runSpacing: DsSpacing.xs,
+            children: [
+              DsStatusPill(
+                label: balanced ? 'Equilibrada' : 'Desequilibrada',
+                tone: balanced ? c.success : c.warning,
+                icon: balanced
+                    ? Icons.check_circle_outline
+                    : Icons.error_outline,
+              ),
+              if (isTrainingWeekday(todayWeekday))
+                DsStatusPill(
+                  label: 'Hoje',
+                  tone: c.highlight,
+                  icon: Icons.circle,
+                ),
+              if (unassigned > 0)
+                DsStatusPill(
+                  label: '$unassigned sem dia',
+                  tone: c.danger,
+                  icon: Icons.help_outline,
+                ),
+            ],
+          ),
         ],
       ),
     );
   }
 }
 
-/// Um dia da semana: combinação de grupos, exercícios e último treino.
+class _Bar extends StatelessWidget {
+  const _Bar({
+    required this.label,
+    required this.count,
+    required this.height,
+    required this.color,
+    required this.maxHeight,
+  });
+
+  final String label;
+  final int count;
+  final double height;
+  final Color color;
+  final double maxHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ds;
+    return Semantics(
+      label: '$label $count',
+      excludeSemantics: true,
+      child: Column(
+        children: [
+          Text(
+            '$count',
+            style: DsTypography.label.copyWith(color: c.textPrimary),
+          ),
+          const SizedBox(height: DsSpacing.xxs),
+          SizedBox(
+            height: maxHeight,
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: AnimatedContainer(
+                duration: DsMotion.normal,
+                width: 24,
+                height: height < 4 ? 4 : height,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(DsRadius.sm),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: DsSpacing.xxs),
+          Text(
+            label,
+            style: DsTypography.caption.copyWith(color: c.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Um dia da semana, compacto: combinação, status, primeiros exercícios.
 class _DayCard extends StatelessWidget {
   const _DayCard({
     super.key,
@@ -263,6 +451,9 @@ class _DayCard extends StatelessWidget {
     required this.onOpen,
     required this.onOpenExercise,
   });
+
+  /// Quantos exercícios aparecem no cartão antes do "+N".
+  static const int preview = 3;
 
   final DayPlan plan;
   final VoidCallback onOpen;
@@ -272,6 +463,9 @@ class _DayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ds;
     final last = plan.lastSession;
+    final shown = plan.summaries.take(preview).toList();
+    final hidden = plan.summaries.length - shown.length;
+    final count = plan.summaries.length;
     return DsCard(
       onTap: onOpen,
       highlighted: plan.isToday,
@@ -300,28 +494,40 @@ class _DayCard extends StatelessWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Row(
+                  children: [
+                    DayStatusPill(status: plan.status),
+                    const SizedBox(width: DsSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        '$count ${count == 1 ? 'exercício' : 'exercícios'}'
+                        '${last == null ? '' : ' · último ${formatShortDate(last)}'}',
+                        style: DsTypography.caption.copyWith(
+                          color: c.textSecondary,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Icon(Icons.chevron_right, color: c.textSecondary),
+                  ],
+                ),
+                const SizedBox(height: DsSpacing.sm),
                 Wrap(
                   spacing: DsSpacing.xs,
                   runSpacing: DsSpacing.xs,
                   children: [
-                    for (final s in plan.summaries)
+                    for (final s in shown)
                       InkWell(
                         borderRadius: BorderRadius.circular(DsRadius.pill),
                         onTap: () => onOpenExercise(s.exercise),
                         child: DsStatusPill(
                           label: s.exercise.name,
                           tone: c.accent,
-                          icon: Icons.fitness_center,
                         ),
                       ),
+                    if (hidden > 0)
+                      DsStatusPill(label: '+$hidden', tone: c.textSecondary),
                   ],
-                ),
-                const SizedBox(height: DsSpacing.xs),
-                Text(
-                  last == null
-                      ? 'Nenhum treino registrado ainda.'
-                      : 'Último treino: ${formatDate(last)}',
-                  style: DsTypography.caption.copyWith(color: c.textSecondary),
                 ),
               ],
             ),

@@ -107,6 +107,47 @@ void main() {
     },
   );
 
+  test('situação de cada dia na semana atual e próximo treino', () async {
+    for (final (id, day) in [('m', 1), ('t', 2), ('w', 3), ('h', 4)]) {
+      await repository.saveExercise(
+        exercise(id, 'Ex $id', MuscleGroup.peito, day),
+      );
+    }
+    // Segunda desta semana feita; terça só na semana passada.
+    await repository.saveLog(log('a', 'm', DateTime(2026, 11, 23), [(8, 50)]));
+    await repository.saveLog(log('b', 't', DateTime(2026, 11, 17), [(8, 50)]));
+
+    // Quarta-feira, 25/11/2026.
+    final wednesday = ExerciseListViewModel(
+      repository,
+      newId: sequentialIds(),
+      clock: () => DateTime(2026, 11, 25, 18),
+    );
+    await wednesday.load();
+
+    expect(wednesday.weekStart, DateTime(2026, 11, 23));
+    expect(wednesday.week.map((d) => d.status), [
+      DayStatus.done,
+      DayStatus.pending,
+      DayStatus.today,
+      DayStatus.upcoming,
+      DayStatus.rest,
+    ]);
+    expect(wednesday.doneThisWeek, 1);
+    expect(wednesday.trainingDays, 4);
+    expect(wednesday.nextPlan.weekday, DateTime.wednesday);
+
+    // No sábado o próximo treino é o de segunda.
+    final saturday = ExerciseListViewModel(
+      repository,
+      newId: sequentialIds(),
+      clock: () => DateTime(2026, 11, 28),
+    );
+    await saturday.load();
+    expect(saturday.nextPlan.weekday, DateTime.monday);
+    expect(saturday.dayPlan(DateTime.thursday).status, DayStatus.pending);
+  });
+
   test('exercícios do dia seguem a ordem de cadastro, não o nome', () async {
     Exercise at(String id, String name, int minute) => Exercise(
       id: id,

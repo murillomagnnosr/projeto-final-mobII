@@ -7,9 +7,9 @@ por um servidor mock** (`tool/mock_server.dart`).
 
 ## Telas
 
-| Semana (seg–sex) | Dia: combinação | Registro do dia | Mudar dia (manual) | Distribuição desequilibrada |
-|---|---|---|---|---|
-| ![Semana](docs/screenshots/17-semana.png) | ![Dia](docs/screenshots/18-dia.png) | ![Registro do dia](docs/screenshots/19-registro-dia.png) | ![Mudar dia](docs/screenshots/20-mudar-dia.png) | ![Desequilibrada](docs/screenshots/21-desequilibrada.png) |
+| Início (semana) | Dia: combinação | Dia (escuro) | Registro do dia | Mudar dia (manual) | Distribuição desequilibrada |
+|---|---|---|---|---|---|
+| ![Semana](docs/screenshots/17-semana.png) | ![Dia](docs/screenshots/18-dia.png) | ![Dia escuro](docs/screenshots/18b-dia-escuro.png) | ![Registro do dia](docs/screenshots/19-registro-dia.png) | ![Mudar dia](docs/screenshots/20-mudar-dia.png) | ![Desequilibrada](docs/screenshots/21-desequilibrada.png) |
 
 | Login | Senha errada | Aba Perfil | Sessão expirada | Outra conta (vazia) |
 |---|---|---|---|---|
@@ -94,11 +94,17 @@ O contrato da API (rotas, formatos, códigos de erro) está em [docs/api.md](doc
   - se o servidor recusar o token (ex.: foi reiniciado), o app fecha as telas abertas e volta ao
     login com o aviso "Sua sessão expirou";
   - cada conta tem os próprios exercícios e treinos.
+- **Início em destaque**: cartão com gradiente do DS ("Olá, Murillo!", total de exercícios e de
+  treinos) e o **treino de hoje** (no fim de semana, o de segunda) com o botão **Treinar agora**.
 - **Semana de treino (segunda a sexta)** na aba Treinos: cada dia mostra a **combinação** de
-  exercícios (ex.: Segunda = Peito + Tríceps), os exercícios do dia **na ordem do treino** (ordem
-  de cadastro) e a data do último treino; o dia de hoje fica destacado.
+  exercícios (ex.: Segunda = Peito + Tríceps), a situação na semana atual (**Feito**, **Hoje**,
+  **Pendente**, **Em breve**, **Descanso**), o contador "3/5 feitos", a data do último treino e os
+  primeiros exercícios do dia **na ordem do treino** (ordem de cadastro).
+- **Tela do dia** com cabeçalho em gradiente (combinação, quantidade, último treino) e os
+  exercícios **numerados na ordem do treino**.
 - **Distribuição manual e justa**: cada exercício tem um dia (escolhido ao cadastrar/editar ou em
-  ⋮ → **Mudar dia**). O cartão "Distribuição da semana" mostra quantos exercícios há em cada dia e
+  ⋮ → **Mudar dia**). O cartão "Distribuição da semana" mostra em **barras** quantos exercícios há em cada dia (hoje
+  em destaque) e
   é **justa** quando a diferença entre o dia mais cheio e o mais vazio cabe na tolerância de
   **metade da média de exercícios por dia** (mínimo 1). Ex.: a divisão 7/8/9/6/8 tem média 7,6 →
   tolerância 4 → justa; um dia vazio no meio de dias cheios não é. Se não for justa, sugere a
@@ -147,7 +153,8 @@ design_system_ponto:
 | `DsTheme.light()` / `DsTheme.dark()` | `app.dart` — tema do `MaterialApp` (claro/escuro conforme o sistema); só o botão flutuante foi acrescentado, com o acento do DS |
 | `context.ds` (papéis semânticos) | todas as cores: `accent`, `highlight`, `success`, `danger`, `textSecondary`... — o gráfico também |
 | `DsCard` | cartões de exercício, resumo da lista, estatísticas, gráfico, histórico, data do treino, contas de teste |
-| `DsStatusPill` | tendência de carga, totais, séries de cada treino, recorde, volume, data |
+| `DsStatusPill` | situação do dia (Feito/Hoje/Pendente…), tendência de carga, totais, séries de cada treino, recorde, volume, data |
+| `DsColors` (`tide`, `tideDeep`) | gradiente do cartão de início e do cabeçalho do dia (`HeroBanner`) |
 | `DsButtonFactory` | `primary` (Entrar, Salvar treino, Adicionar exercício, Tentar de novo) e `ghost` (Adicionar série, faixa de erro) |
 | `DsSpacing`, `DsRadius`, `DsSizes`, `DsTypography` | espaçamentos, cantos, tamanhos de ícone e textos de todas as telas |
 | `DsTextField` | usuário/e-mail no login, nome no diálogo de exercício, repetições e carga de cada série (com `fieldKey`, `inputFormatters`, `suffix` "kg" e `onSubmitted`) |

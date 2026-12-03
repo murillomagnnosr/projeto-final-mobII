@@ -44,18 +44,40 @@ class ExerciseSummary {
   }
 }
 
+/// Situação de um dia de treino na semana atual.
+enum DayStatus {
+  /// Já registrado nesta semana.
+  done,
+
+  /// É hoje e ainda não foi registrado.
+  today,
+
+  /// O dia já passou nesta semana e não foi registrado.
+  pending,
+
+  /// Ainda vai chegar nesta semana.
+  upcoming,
+
+  /// Sem exercícios (descanso).
+  rest,
+}
+
 /// Exercícios de um dia da semana: a "combinação" de treino daquele dia.
 class DayPlan {
   const DayPlan({
     required this.weekday,
     required this.summaries,
     required this.isToday,
+    this.status = DayStatus.upcoming,
   });
 
   /// 1 = segunda … 5 = sexta.
   final int weekday;
   final List<ExerciseSummary> summaries;
   final bool isToday;
+
+  /// Se o treino do dia já foi feito nesta semana (ver [DayStatus]).
+  final DayStatus status;
 
   String get name => weekdayName(weekday);
   bool get isEmpty => summaries.isEmpty;
@@ -154,13 +176,47 @@ class ExerciseListViewModel extends BaseViewModel {
   /// Segunda a sexta, cada dia com seus exercícios.
   List<DayPlan> get week => [for (final d in trainingWeekdays) dayPlan(d)];
 
-  DayPlan dayPlan(int weekday) => DayPlan(
-    weekday: weekday,
+  DayPlan dayPlan(int weekday) {
     // Ordem do treino = ordem de cadastro (novos exercícios vão para o fim).
-    summaries: _summaries.where((s) => s.exercise.weekday == weekday).toList()
-      ..sort((a, b) => a.exercise.createdAt.compareTo(b.exercise.createdAt)),
-    isToday: today.weekday == weekday,
+    final summaries =
+        _summaries.where((s) => s.exercise.weekday == weekday).toList()..sort(
+          (a, b) => a.exercise.createdAt.compareTo(b.exercise.createdAt),
+        );
+    final draft = DayPlan(
+      weekday: weekday,
+      summaries: summaries,
+      isToday: today.weekday == weekday,
+    );
+    return DayPlan(
+      weekday: weekday,
+      summaries: summaries,
+      isToday: draft.isToday,
+      status: _statusOf(draft),
+    );
+  }
+
+  /// Segunda-feira da semana atual.
+  DateTime get weekStart =>
+      today.subtract(Duration(days: today.weekday - DateTime.monday));
+
+  /// Plano de hoje; no fim de semana, o do próximo dia de treino (segunda).
+  DayPlan get nextPlan => dayPlan(
+    isTrainingWeekday(today.weekday) ? today.weekday : DateTime.monday,
   );
+
+  /// Dias de treino (com exercícios) já feitos nesta semana / total.
+  int get doneThisWeek => week.where((d) => d.status == DayStatus.done).length;
+  int get trainingDays => week.where((d) => !d.isEmpty).length;
+
+  DayStatus _statusOf(DayPlan plan) {
+    if (plan.isEmpty) return DayStatus.rest;
+    final last = plan.lastSession;
+    if (last != null && !last.isBefore(weekStart)) return DayStatus.done;
+    if (plan.weekday == today.weekday) return DayStatus.today;
+    return plan.weekday < today.weekday
+        ? DayStatus.pending
+        : DayStatus.upcoming;
+  }
 
   /// Exercícios ainda sem dia (precisam ser distribuídos para registrar).
   List<ExerciseSummary> get unassigned =>
