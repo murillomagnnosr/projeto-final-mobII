@@ -8,6 +8,8 @@ import 'data/auth/auth_repository.dart';
 import 'data/auth/auth_session.dart';
 import 'data/auth/session_storage.dart';
 import 'data/repositories/remote_workout_repository.dart';
+import 'data/settings/theme_storage.dart';
+import 'ui/settings/theme_controller.dart';
 
 /// Os dados vêm do servidor mock: rode `dart run tool/mock_server.dart` antes.
 Future<void> main() async {
@@ -31,6 +33,8 @@ Future<void> main() async {
     DiarioTreinosApp(
       session: session,
       workoutRepository: RemoteWorkoutRepository(api),
+      // Padrão: tema do celular; a escolha do Perfil fica salva no aparelho.
+      themeController: ThemeController(SharedPreferencesThemeStorage(prefs)),
     ),
   );
 }

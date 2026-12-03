@@ -19,9 +19,9 @@ por um servidor mock** (`tool/mock_server.dart`).
 |---|---|---|
 | ![Carga](docs/screenshots/03-detalhe-carga.png) | ![Volume](docs/screenshots/04-detalhe-volume.png) | ![Sem servidor](docs/screenshots/06-sem-servidor.png) |
 
-| Aba Recordes | Modo escuro (DS) | Recordes no escuro | Detalhe: Voltar, Início e Sair | Confirmação do Sair | Voltar na aba Recordes |
-|---|---|---|---|---|---|
-| ![Recordes](docs/screenshots/12-recordes.png) | ![Escuro](docs/screenshots/10-modo-escuro.png) | ![Recordes escuro](docs/screenshots/12b-recordes-escuro.png) | ![Navegação](docs/screenshots/14-detalhe-navegacao.png) | ![Sair](docs/screenshots/15-sair-confirmar.png) | ![Voltar](docs/screenshots/16-recordes-voltar.png) |
+| Aba Recordes | Modo escuro (DS) | Tema escuro escolhido no Perfil | Recordes no escuro | Detalhe: Voltar, Início e Sair | Confirmação do Sair | Voltar na aba Recordes |
+|---|---|---|---|---|---|---|
+| ![Recordes](docs/screenshots/12-recordes.png) | ![Escuro](docs/screenshots/10-modo-escuro.png) | ![Tema escuro](docs/screenshots/22-tema-escuro.png) | ![Recordes escuro](docs/screenshots/12b-recordes-escuro.png) | ![Navegação](docs/screenshots/14-detalhe-navegacao.png) | ![Sair](docs/screenshots/15-sair-confirmar.png) | ![Voltar](docs/screenshots/16-recordes-voltar.png) |
 
 | Validação no login (`DsTextField`) | Nome duplicado (`DsTextField`) | Série inválida — corrigir treino (`DsTextField`) |
 |---|---|---|
@@ -90,7 +90,7 @@ O contrato da API (rotas, formatos, códigos de erro) está em [docs/api.md](doc
 - **Login** com usuário (ou e-mail) e senha, validado pelo servidor (token Bearer):
   - validação dos campos, mensagem do servidor para senha errada, mostrar/ocultar senha;
   - a sessão fica salva no aparelho (`shared_preferences`): ao reabrir, o app vai direto para a lista;
-  - aba **Perfil** com nome, e-mail, resumo do diário e **Sair da conta**;
+  - aba **Perfil** com nome, e-mail, resumo do diário, **Aparência** e **Sair da conta**;
   - se o servidor recusar o token (ex.: foi reiniciado), o app fecha as telas abertas e volta ao
     login com o aviso "Sua sessão expirou";
   - cada conta tem os próprios exercícios e treinos.
@@ -133,7 +133,10 @@ O contrato da API (rotas, formatos, códigos de erro) está em [docs/api.md](doc
   - o botão ◁ **Voltar do Android** segue a mesma lógica — só fecha o app a partir da aba Treinos.
 - Tudo é lido e gravado no servidor; erros da API (sem conexão, nome duplicado, validação)
   aparecem como mensagem na tela, com opção de tentar de novo.
-- Visual do **Design System Ponto** (tema claro/escuro segue o sistema) e textos em pt-BR.
+- Visual do **Design System Ponto** e textos em pt-BR.
+- **Tema claro/escuro**: por padrão segue o celular (**Do celular**); no Perfil → **Aparência**
+  dá para fixar **Claro** ou **Escuro**. A escolha fica salva no aparelho (`shared_preferences`,
+  `ThemeController`) e a barra ◁ ○ □ do Android acompanha o tema do app.
 
 ## Design system
 
@@ -150,7 +153,7 @@ design_system_ponto:
 
 | Do DS | Onde aparece no app |
 |---|---|
-| `DsTheme.light()` / `DsTheme.dark()` | `app.dart` — tema do `MaterialApp` (claro/escuro conforme o sistema); só o botão flutuante foi acrescentado, com o acento do DS |
+| `DsTheme.light()` / `DsTheme.dark()` | `app.dart` — tema do `MaterialApp` (claro/escuro do celular ou o escolhido no Perfil); só o botão flutuante foi acrescentado, com o acento do DS |
 | `context.ds` (papéis semânticos) | todas as cores: `accent`, `highlight`, `success`, `danger`, `textSecondary`... — o gráfico também |
 | `DsCard` | cartões de exercício, resumo da lista, estatísticas, gráfico, histórico, data do treino, contas de teste |
 | `DsStatusPill` | situação do dia (Feito/Hoje/Pendente…), tendência de carga, totais, séries de cada treino, recorde, volume, data |

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../data/auth/auth_session.dart';
 import '../exercise_list/exercise_list_viewmodel.dart';
 import '../navigation/nav_buttons.dart';
+import '../settings/theme_controller.dart';
 
 /// Aba "Perfil": dados da conta, resumo do diário e saída.
 class ProfileView extends StatelessWidget {
@@ -93,28 +94,53 @@ class ProfileView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: DsSpacing.sm),
-          DsCard(
-            leading: Icon(Icons.palette_outlined, color: c.accent),
-            title: 'Aparência',
-            subtitle:
-                'Design System Ponto — o tema claro ou escuro segue o '
-                'celular.',
-            child: DsStatusPill(
-              label: Theme.of(context).brightness == Brightness.dark
-                  ? 'Tema escuro'
-                  : 'Tema claro',
-              tone: c.accent,
-              icon: Theme.of(context).brightness == Brightness.dark
-                  ? Icons.dark_mode_outlined
-                  : Icons.light_mode_outlined,
-            ),
-          ),
+          const _AppearanceCard(),
           const SizedBox(height: DsSpacing.xl),
           DsButtonFactory.secondary(
             label: 'Sair da conta',
             icon: Icons.logout,
             onPressed: () => confirmLogout(context),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tema do app: por padrão segue o celular; dá para fixar claro ou escuro.
+class _AppearanceCard extends StatelessWidget {
+  const _AppearanceCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = context.watch<ThemeController>();
+    final c = context.ds;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DsCard(
+      key: const ValueKey('appearance-card'),
+      leading: Icon(Icons.palette_outlined, color: c.accent),
+      title: 'Aparência',
+      subtitle: theme.mode == ThemeMode.system
+          ? 'Seguindo o celular (agora ${dark ? 'escuro' : 'claro'}).'
+          : 'Tema ${ThemeController.label(theme.mode).toLowerCase()} '
+                'fixado neste aparelho.',
+      child: Wrap(
+        spacing: DsSpacing.xs,
+        runSpacing: DsSpacing.xs,
+        children: [
+          for (final (mode, icon) in const [
+            (ThemeMode.system, Icons.brightness_auto_outlined),
+            (ThemeMode.light, Icons.light_mode_outlined),
+            (ThemeMode.dark, Icons.dark_mode_outlined),
+          ])
+            ChoiceChip(
+              key: ValueKey('theme-${mode.name}'),
+              avatar: Icon(icon, size: DsSizes.iconSm),
+              label: Text(ThemeController.label(mode)),
+              selected: theme.mode == mode,
+              showCheckmark: false,
+              onSelected: (_) => theme.setMode(mode),
+            ),
         ],
       ),
     );
